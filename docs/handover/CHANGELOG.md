@@ -1,5 +1,11 @@
 # Birdzy — handover change history
 
+## 2026-12-10 — Align free limits and step-by-step results with the product requirements
+
+- Free collection storage now stops at 50 birds, and Ask AI stops at 1 query per day. The plan comparison, upgrade copy, and FAQ described the older 100-bird and 5-message allowances, and identification was still labeled “2/day”. Those now match the live allowances: 30 photo, 10 sound, 10 step-by-step, 2 custom collections, 50 birds, 20 recordings, 1 Ask AI query, and 1 community post.
+- Step-by-step Possible Matches show five birds first, then five more at a time up to 25. See less removes the latest five. Sound results still show the full list.
+- Updated product and flow notes. Validation: `npx jest __tests__/identification/possibleMatchesFlows.test.tsx --runInBand` passed (1 suite / 10 tests). Device walkthrough was not run. Backend collection and chat quotas were not changed. Owner unassigned.
+
 ## 2026-12-10 — Finish the release card-sound path
 
 - Release still had two playback holes after the Nitro keep rules and the Android start-promise patch. A failed cache download handed `MediaPlayer` the original remote URL, which can sit in `prepare()` with the speaker left on. Cached files were also passed as raw paths; Android playback now uses a `file://` URI. `startPlayer` gives up after 12 seconds and stops the player. A failed download throws `SoundPlaybackError` so the card tries the next URL or shows Sound unavailable.

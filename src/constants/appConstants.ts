@@ -94,8 +94,8 @@ export function isUserCreatedCollectionName(name: string): boolean {
   );
 }
 
-/** Free users can add this many specimens in total across all collections. Backend returns 403 when exceeded; we check before calling specimen/add to show upgrade sheet without calling API. */
-export const FREE_SPECIMEN_LIMIT = 100;
+/** Free users can add this many birds in total across all collections. The client shows the upgrade sheet at this count before specimen/add. */
+export const FREE_SPECIMEN_LIMIT = 50;
 
 /** Free users can store this many clips in the sound recording gallery. */
 export const FREE_AUDIO_GALLERY_LIMIT = 20;

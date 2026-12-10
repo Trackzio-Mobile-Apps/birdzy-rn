@@ -143,7 +143,7 @@ Specimen PATCH transport preserves explicit empty editable arrays (including col
 
 ## 2026-11-13 — Identification match-card and photo design update
 
-Photo identification shows a five-result Top 5 screen with a location panel and photo-left View Details cards. Sound and step-by-step Possible Matches reuse the new cards while preserving their complete lists, existing not-found/report/add-manually/edit-answer and recording save/note/player actions. Catalogue-return alternatives keep their previous cards. Detail captures remain unbadged and catalogue photos show Reference. Bounded photo-result summaries persist locally in existing App Logs. See [design scope, implementation and validation](../identification-figma-2026-11-13.md); native/backend acceptance remains open.
+Photo identification shows a five-result Top 5 screen with a location panel and photo-left View Details cards. Step-by-step Possible Matches show five birds first, then five more at a time up to 25, with See less removing the latest five. Sound Possible Matches keep the full list. Both keep their existing not-found/report/edit-answer and recording save/note/player actions. Catalogue-return alternatives keep their previous cards. Detail captures remain unbadged and catalogue photos show Reference. Bounded photo-result summaries persist locally in existing App Logs. See [design scope, implementation and validation](../identification-figma-2026-11-13.md); native/backend acceptance remains open.
 
 ## Top 5 database image autoplay — 24 November 2026
 
@@ -283,7 +283,7 @@ Header refresh “?” removed. Cluster counts restored. As of 2026-12-10 the se
 
 Implemented source behavior (device acceptance remains open):
 - Top 5 cards have independent sound on/off controls over the photo and retain synchronized photo scrolling. Details taps stop event propagation and navigate with the species ID, without the nested match payload; the details screen fetches the species data.
-- Wizard/sound Possible Matches retain their complete fetched lists. The provisional 5 → 10 → 15 See more change is deferred at the user’s request.
+- Step-by-step Possible Matches show five birds first, then five more at a time up to 25. See less removes the latest five. Sound Possible Matches still show the full fetched list.
 - Step-by-step has no Skip beside the progress bar, including editing. Try again from a failed wizard starts at question one with fresh answers.
 - Recording copy follows the supplied crop design. Unselected spectrogram regions are darkened; playback progress ignores delayed backwards player ticks. Crop presets remain 9/18/27 seconds, with a 27-second maximum, as requested.
 - Sound library membership uses a linked collection specimen ID: linked recordings are Identified; the rest are Unknown. Opening Unknown shows a recording preview without crop controls and a Try again CTA. Try again opens Choose a Method; Sound reveals the crop editor for that recording. The separate Crop menu still opens the editor directly.

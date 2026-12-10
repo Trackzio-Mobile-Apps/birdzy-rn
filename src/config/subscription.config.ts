@@ -127,7 +127,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "collectionAlt",
     title: "Get unlimited collection space - Go pro+ now",
     description:
-      "Your life list is growing! Free accounts are limited to 100 sightings. Upgrade to Pro+ to save and manage unlimited entries.",
+      "Your life list is growing! Free accounts are limited to 50 birds. Upgrade to Pro+ to save and manage unlimited entries.",
     imageLight: "collectionAltBgLight",
     imageDark: "collectionAltBgDark",
   },
@@ -154,7 +154,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "aiChat",
     title: "Get unlimited chat access with AI - Go pro now",
     description:
-      "Free users get 5 AI messages per day. Pro+ gives you unlimited access to your smart bird expert.",
+      "Free users get 1 Ask AI query per day. Pro+ gives you unlimited access to your smart bird expert.",
     imageLight: "subscriptionPopupIconAiChat",
     imageDark: "subscriptionPopupIconAiChatDark",
   },

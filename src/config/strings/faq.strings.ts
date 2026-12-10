@@ -63,7 +63,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "6",
       question: "What's the difference between free and premium?",
       answer:
-        "Free includes 30 photo identifications, 10 sound identifications, and 10 step-by-step identifications by default, up to 100 sightings, 2 custom collections, 20 saved recordings, 5 AI chat messages per day, and 1 community post per day. Premium removes these limits and unlocks full detail sections on species pages.",
+        "Free includes 30 photo identifications, 10 sound identifications, and 10 step-by-step identifications by default, up to 50 birds, 2 custom collections, 20 saved recordings, 1 Ask AI query per day, and 1 community post per day. Premium removes these limits and unlocks full detail sections on species pages.",
     },
     {
       id: "7",
@@ -75,7 +75,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "8",
       question: "How do I organise my bird collection?",
       answer:
-        "Use your life list, wishlist, and up to 2 custom collections on the free plan (100 sightings total). Premium adds unlimited custom collections and sightings. Create collections from My Birds to group trip lists or target species.",
+        "Use your life list, wishlist, and up to 2 custom collections on the free plan (50 birds total). Premium adds unlimited custom collections and birds. Create collections from My Birds to group trip lists or target species.",
     },
     {
       id: "9",
@@ -99,7 +99,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "12",
       question: "How does Ask AI work?",
       answer:
-        "Ask AI is your birding assistant. Ask about field marks, calls, behaviour, habitat, migration, or share a photo for help narrowing an ID. Tap a suggested question to get started. Free users get 5 messages per day; Premium unlocks unlimited chat.",
+        "Ask AI is your birding assistant. Ask about field marks, calls, behaviour, habitat, migration, or share a photo for help narrowing an ID. Tap a suggested question to get started. Free users get 1 query per day; Premium unlocks unlimited chat.",
     },
     {
       id: "12a",

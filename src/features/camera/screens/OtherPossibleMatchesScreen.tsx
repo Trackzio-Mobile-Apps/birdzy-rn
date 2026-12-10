@@ -241,10 +241,27 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   const handlePressSetLocation = useCallback(() => {
     openCustomLocationSheet();
   }, [openCustomLocationSheet]);
-  const listMatches = useMemo(
-    () => (isPhotoTopFive ? matches.slice(0, 5) : matches),
-    [isPhotoTopFive, matches]
+  const [stepVisibleCount, setStepVisibleCount] = useState(
+    STEP_BY_STEP_PAGE
   );
+  const stepMatches = useMemo(
+    () => (fromStepByStep ? matches.slice(0, STEP_BY_STEP_MAX) : matches),
+    [fromStepByStep, matches]
+  );
+  useEffect(() => {
+    setStepVisibleCount(STEP_BY_STEP_PAGE);
+  }, [matches]);
+  const listMatches = useMemo(() => {
+    if (isPhotoTopFive) return matches.slice(0, 5);
+    if (fromStepByStep) return stepMatches.slice(0, stepVisibleCount);
+    return matches;
+  }, [
+    fromStepByStep,
+    isPhotoTopFive,
+    matches,
+    stepMatches,
+    stepVisibleCount,
+  ]);
   const matchesRef = useRef(matches);
   const [imageErrorKeys, setImageErrorKeys] = useState<Set<string>>(new Set());
   const [showRemoveWishlistConfirm, setShowRemoveWishlistConfirm] =
@@ -1185,7 +1202,44 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               ListFooterComponent={
                 fromStepByStep ? (
                   <>
-
+                    {stepVisibleCount < stepMatches.length ? (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={wizardCopy.seeMoreResults}
+                        onPress={() =>
+                          setStepVisibleCount((count) =>
+                            Math.min(
+                              stepMatches.length,
+                              count + STEP_BY_STEP_PAGE
+                            )
+                          )
+                        }
+                        style={styles.stepResultsToggle}
+                      >
+                        <Text style={styles.stepResultsToggleLabel}>
+                          {wizardCopy.seeMoreResults}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {stepVisibleCount > STEP_BY_STEP_PAGE ? (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={wizardCopy.seeLessResults}
+                        onPress={() =>
+                          setStepVisibleCount((count) =>
+                            Math.max(
+                              STEP_BY_STEP_PAGE,
+                              count - STEP_BY_STEP_PAGE
+                            )
+                          )
+                        }
+                        style={styles.stepResultsToggle}
+                      >
+                        <Text style={styles.stepResultsToggleLabel}>
+                          {wizardCopy.seeLessResults}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
                     <WizardSectionDivider />
                     <WizardAnswersFooter
                       rows={wizardAnswerRows}
@@ -1384,6 +1438,9 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   );
 };
 
+const STEP_BY_STEP_PAGE = 5;
+const STEP_BY_STEP_MAX = 25;
+
 /** Figma "Toast message" colours (9380:171249). Dark fill from design: rgba(18, 47, 30, 1). */
 const SAVED_TOAST = {
   surface: "#EBFFF2", // Surface-success (light)
@@ -1461,6 +1518,15 @@ const styles = StyleSheet.create({
   },
   listFlex: {
     flex: 1,
+  },
+  stepResultsToggle: {
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  stepResultsToggleLabel: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: "600",
   },
   pinnedCantFindWrap: {
     paddingHorizontal: LIST_HORIZONTAL_PADDING,
