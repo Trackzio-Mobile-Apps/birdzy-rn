@@ -5,6 +5,7 @@ import {
 } from "../exploreArea";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { countFilterValues } from "../utils/filteredNearbyResults";
+import { mapFeaturesForTab } from "../services/exploreGeoJSON";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import { FONTS } from "../../../common/typography";
 import React, {
@@ -195,6 +196,45 @@ export const ExploreMapScreen: React.FC = () => {
           complete: !hasMore && !isLoading && !isLoadingMore,
         })
       : null;
+  // Spotted Now draws only in-season birds once the list has fully loaded.
+  // Until then every bird stays, so the map never hides one from an incomplete list.
+  const listComplete =
+    hasSearched &&
+    !isLoading &&
+    !isLoadingMore &&
+    !paginationStalled &&
+    data.length > 0 &&
+    data.length >= (pagination?.totalCount ?? 0);
+  const spottedKey =
+    activeTab !== "growingNow" || !listComplete
+      ? null
+      : data
+          .filter((card) => card.isSpottedNow)
+          .map((card) => card.birdsLifeId)
+          .sort()
+          .join("\n");
+  const spottedIds = useMemo(
+    () =>
+      spottedKey == null
+        ? null
+        : new Set(spottedKey ? spottedKey.split("\n") : []),
+    [spottedKey]
+  );
+  const activityGeoJSON = useMemo(
+    () =>
+      queryMatchesLocation && !isMapDataLoading
+        ? mapFeaturesForTab(geoJSON, activeTab, spottedIds)
+        : undefined,
+    [queryMatchesLocation, isMapDataLoading, geoJSON, activeTab, spottedIds]
+  );
+  // While a group is selected its map stays put, so zooming or panning cannot
+  // change the birds behind the open panel.
+  const activityAtSelection = useRef(activityGeoJSON);
+  if (!selectedBirdsLifeIds?.length)
+    activityAtSelection.current = activityGeoJSON;
+  const mapGeoJSON = selectedBirdsLifeIds?.length
+    ? activityAtSelection.current
+    : activityGeoJSON;
   // While a group is selected, keep loading the active tab until some of its
   // birds are on screen. The map stays the whole place; only these two tabs
   // show the group's cards.
@@ -400,9 +440,7 @@ export const ExploreMapScreen: React.FC = () => {
           center={mapCenter}
           instant={instant}
           focusSignal={focusSignal}
-          geoJSON={
-            queryMatchesLocation && !isMapDataLoading ? geoJSON : undefined
-          }
+          geoJSON={mapGeoJSON}
           pinImages={pinImages}
           onSelectionChange={handleSelection}
           clearSelectionSignal={clearSignal}

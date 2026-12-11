@@ -353,11 +353,8 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               Math.min(200, count - offset),
               offset
             )) as FeatureCollection;
-            if (
-              generation !== selectionGeneration.current ||
-              tappedSource !== source.current
-            )
-              return;
+            // Expanding remounts the native source; keep reading unless the selection changed.
+            if (generation !== selectionGeneration.current) return;
             page.features.forEach(collect);
             if (!page.features.length) break;
           }
@@ -376,7 +373,14 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           areaForCoordinates(coordinates, coordinate)
         );
       } catch {
-        if (generation === selectionGeneration.current) clearSelection();
+        if (generation !== selectionGeneration.current) return;
+        // The tapped source was replaced (for example by expanding): drop only the pending key.
+        if (tappedSource !== source.current) {
+          selectedKey.current = null;
+          setPending(false);
+          return;
+        }
+        clearSelection();
       }
     },
     [clearSelection]
@@ -396,8 +400,11 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     };
   };
   const changePresentation = (value: boolean) => {
-    selectionGeneration.current++;
-    setPending(false);
+    // Expanding keeps an in-flight cluster read so its loading panel stays up.
+    if (!value) {
+      selectionGeneration.current++;
+      setPending(false);
+    }
     setInitialCamera(savedCamera.current);
     setStatus("loading");
     setExpanded(value);
@@ -429,6 +436,9 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           onMapIdle={(state) => {
             saveCamera(state);
             setZoom(state.properties.zoom);
+            // The expanded map can finish idling before the load callback fires.
+            if (expanded)
+              setStatus((current) => (current === "loading" ? "ready" : current));
           }}
         >
           <Camera
@@ -485,22 +495,6 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       {expanded && headerOverlay && (
         <View style={styles.expandedSearchOverlay}>{headerOverlay}</View>
       )}
-      {expanded && (highlight || pending) && selectionOverlay && (
-        <View
-          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
-          style={[
-            styles.expandedSelectionOverlay,
-            { backgroundColor: theme.colors.surfacePrimary },
-          ]}
-        >
-          {typeof selectionOverlay === "function"
-            ? selectionOverlay({
-                collapse: () => changePresentation(false),
-                pending,
-              })
-            : selectionOverlay}
-        </View>
-      )}
       {status !== "ready" && (
         <View
           style={[styles.overlay, { backgroundColor: theme.colors.background }]}
@@ -535,6 +529,23 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               </TouchableOpacity>
             </>
           )}
+        </View>
+      )}
+      {/* Rendered after the loading cover so the cluster panel stays above it while expanded. */}
+      {expanded && (highlight || pending) && selectionOverlay && (
+        <View
+          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
+          style={[
+            styles.expandedSelectionOverlay,
+            { backgroundColor: theme.colors.surfacePrimary },
+          ]}
+        >
+          {typeof selectionOverlay === "function"
+            ? selectionOverlay({
+                collapse: () => changePresentation(false),
+                pending,
+              })
+            : selectionOverlay}
         </View>
       )}
       <View

@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-11 — Explore cluster selection and counts on the prd branch
+
+- Ported the Explore cluster fixes from `codex/explore-near-optimization` onto `prd/free-limits-and-wizard-results`, keeping this branch's selected-area design (purple legend area; the selected group's sightings are removed from the source, as documented in [FLOWS](FLOWS.md)). A tap does not move the camera. Tapping the same cluster again clears it. Expanding while a cluster is still being read keeps the loading panel, and the panel sits above the map's loading cover. An expanded map that finishes idling is no longer left on the loader. Activity circles scale with zoom and keep a 3 dp minimum at wide zoom. Repeated sightings of one species draw as one point. Spotted Now draws only in-season birds once its list has fully loaded; incomplete lists keep every bird. While a group is selected the map layer is frozen, so zooming or panning does not change it.
+- Not carried over: the explore branch's version kept a selected group's sightings in the source. This branch keeps prd's removal behaviour. The requirement that the selected cluster stays stable in the clustered source is therefore still open on this branch and needs a product decision.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [activityCircleRadius.ts](../../src/features/explore/components/activityCircleRadius.ts), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx), [exploreGeoJSON.ts](../../src/features/explore/services/exploreGeoJSON.ts).
+- Validation: `npx jest __tests__/explore --runInBand --no-coverage` passed, 25 suites / 151 tests. `npx tsc --noEmit` reported no errors. No new test was added for this port. Device checks were not run. Owner unassigned.
+
 ## 2026-12-10 — Requirements coverage note
 
 - Added [prd-coverage-2026-12-10.md](../prd-coverage-2026-12-10.md) and linked it from the handover index. It records which 10 December product requirements already matched the source, which free-plan and step-by-step result changes were made on this branch, and which requirements still differ. No app behavior changed in this note. Device acceptance remains open.

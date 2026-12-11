@@ -164,3 +164,48 @@ export function mergeMapGeoJSON(
     }
   return { type: "FeatureCollection", features: [...features.values()] };
 }
+
+/** One drawn point per species so a cluster number matches that tab's species count. */
+export function oneFeaturePerSpecies(
+  collection: ExploreMapGeoJSON
+): ExploreMapGeoJSON {
+  const seen = new Set<string>();
+  let duplicate = false;
+  for (const feature of collection.features) {
+    const id = feature.properties?.birdsLifeId;
+    if (typeof id !== "string") continue;
+    if (seen.has(id)) {
+      duplicate = true;
+      break;
+    }
+    seen.add(id);
+  }
+  if (!duplicate) return collection;
+  seen.clear();
+  const features = collection.features.filter((feature) => {
+    const id = feature.properties?.birdsLifeId;
+    if (typeof id !== "string") return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  return { ...collection, features };
+}
+
+/**
+ * Spotted Now draws only in-season species once that list has fully loaded.
+ * Until then, and on Year-round, every species stays.
+ */
+export function mapFeaturesForTab(
+  collection: ExploreMapGeoJSON,
+  tab: "growingNow" | "yearRound",
+  spottedIds: ReadonlySet<string> | null
+): ExploreMapGeoJSON {
+  const species = oneFeaturePerSpecies(collection);
+  if (tab !== "growingNow" || !spottedIds) return species;
+  const features = species.features.filter((feature) =>
+    spottedIds.has(feature.properties.birdsLifeId)
+  );
+  if (features.length === species.features.length) return species;
+  return { ...species, features };
+}
