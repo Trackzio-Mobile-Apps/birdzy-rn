@@ -1,5 +1,9 @@
 # Birdzy — handover change history
 
+## 2026-12-10 — Requirements coverage note
+
+- Added [prd-coverage-2026-12-10.md](../prd-coverage-2026-12-10.md) and linked it from the handover index. It records which 10 December product requirements already matched the source, which free-plan and step-by-step result changes were made on this branch, and which requirements still differ. No app behavior changed in this note. Device acceptance remains open.
+
 ## 2026-12-10 — Align free limits and step-by-step results with the product requirements
 
 - Free collection storage now stops at 50 birds, and Ask AI stops at 1 query per day. The plan comparison, upgrade copy, and FAQ described the older 100-bird and 5-message allowances, and identification was still labeled “2/day”. Those now match the live allowances: 30 photo, 10 sound, 10 step-by-step, 2 custom collections, 50 birds, 20 recordings, 1 Ask AI query, and 1 community post.
