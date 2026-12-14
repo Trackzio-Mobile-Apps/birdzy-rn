@@ -52,7 +52,7 @@ import {
   PAGINATION,
   SKELETON_COUNTS,
   FLATLIST_CONFIG,
-  FREE_COLLECTION_LIMIT,
+  getFreeCollectionLimit,
   isUserCreatedCollectionName,
   CATEGORIES,
 } from "../../../constants/appConstants";
@@ -661,10 +661,10 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
         /subscription|premium|limit|upgrade|plan|paywall/i.test(message) ||
         msgLower.includes("collection limit") ||
         msgLower.includes("maximum collection") ||
-        (userCreatedCount >= FREE_COLLECTION_LIMIT &&
+        (userCreatedCount >= getFreeCollectionLimit() &&
           /fail|failed|error|forbidden|limit/i.test(msgLower));
       // Only redirect to paywall when user already has their free collection cap and create failed (e.g. limit). Don't use collections.length – it includes Identified/Wishlist placeholders.
-      const alreadyAtLimitAndFailed = userCreatedCount >= FREE_COLLECTION_LIMIT;
+      const alreadyAtLimitAndFailed = userCreatedCount >= getFreeCollectionLimit();
       if (
         (isLimitOrSubscription || alreadyAtLimitAndFailed) &&
         shouldShowCollectionLimitPaywall()
@@ -746,7 +746,7 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
     const userCreatedCount = collections.filter((c) =>
       isUserCreatedCollectionName(c.name)
     ).length;
-    if (!premiumFresh && userCreatedCount >= FREE_COLLECTION_LIMIT) {
+    if (!premiumFresh && userCreatedCount >= getFreeCollectionLimit()) {
       logCollectionUiGate("fab_blocked_free_limit", {
         allowed: false,
         userCreatedCount,

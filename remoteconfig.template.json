@@ -327,13 +327,6 @@
       "description": "Initial theme only. system/variant_a follow the device; light/variant_b start on Light. Appearance stays available.",
       "valueType": "STRING"
     },
-    "theme_default": {
-      "defaultValue": {
-        "value": "system"
-      },
-      "description": "Initial theme only. system/variant_a follow the device; light/variant_b start on Light. Appearance stays available.",
-      "valueType": "STRING"
-    },
     "appLogsEnabled": {
       "defaultValue": {
         "value": "false"
@@ -354,8 +347,9 @@
     },
     "iosAppStoreUrl": {
       "defaultValue": {
-        "value": "https://apps.apple.com/app/id6758651735"
+        "value": ""
       },
+      "description": "TODO: Birdzy App Store URL when listing id is available (not Rockzy 6758651735)",
       "valueType": "STRING"
     },
     "privacyPolicyUrl": {
@@ -396,6 +390,57 @@
       },
       "valueType": "NUMBER",
       "description": "Lifetime free identification allowance; premium is unlimited."
+    },
+    "freeCollectionLimit": {
+      "defaultValue": {
+        "value": "2"
+      },
+      "valueType": "NUMBER"
+    },
+    "freeSpecimenLimit": {
+      "defaultValue": {
+        "value": "50"
+      },
+      "valueType": "NUMBER"
+    },
+    "freeSoundClipLimit": {
+      "defaultValue": {
+        "value": "20"
+      },
+      "valueType": "NUMBER",
+      "description": "Free user: max clips in the sound recording gallery."
+    },
+    "quizBirdImage_great_horned_owl": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_barred_owl": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_american_robin": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_barn_swallow": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_bald_eagle": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_peregrine_falcon": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_hermit_thrush": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
+    },
+    "quizBirdImage_snowy_owl": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING"
     }
   }
 }

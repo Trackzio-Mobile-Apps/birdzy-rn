@@ -10,15 +10,19 @@ import { Platform } from "react-native";
 /** Android package ID for Google Play Store (Birdzy) */
 export const ANDROID_PACKAGE_ID = "com.trackzio.birds" as const;
 
-/** iOS App Store ID - Update this with your actual App Store ID */
-export const IOS_APP_STORE_ID = "6758651735" as const;
+/** iOS App Store ID — TODO: set when Birdzy has a listing (do not use Rockzy id 6758651735). */
+export const IOS_APP_STORE_ID = "" as const;
 
 /** App rating/sharing constants (static fallbacks when Remote Config is not used) */
 export const APP_STORE_CONSTANTS = {
   ANDROID_PACKAGE_ID,
   IOS_APP_STORE_ID,
   ANDROID_PLAY_STORE_URL: `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE_ID}`,
-  IOS_APP_STORE_URL: `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`,
+  get IOS_APP_STORE_URL(): string {
+    return IOS_APP_STORE_ID
+      ? `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`
+      : "";
+  },
 } as const;
 
 /**
