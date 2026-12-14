@@ -95,13 +95,14 @@ See [dated audit](../../../docs/audits/explore-optimization-2026-11-27.md#2026-1
 
 Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
 
-Single sticky geographic selection, tap-again deselection and native cluster circles are implemented. As of 2026-12-10 a selected cluster removes its green sightings and shows the translucent purple area; Spotted Now / Year-round show that group. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
+Single sticky geographic selection, tap-again deselection and native cluster circles are implemented. As of 2026-12-14 a selected cluster removes green sightings inside the disc and shows the solid selected color, with the point count still drawn on it. Cluster count labels use `DIN Offc Pro Medium` for the SDK’s streets-v11 / dark-v10 styles. Spotted Now / Year-round show that group. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
 
 ## 2026-12-08 — Map UI polish
 
 - Header no longer shows the broken refresh “?” control.
-- Clusters show point counts and scale with zoom. A selected cluster removes its green sightings and shows the translucent purple area. Spotted Now and Year-round list that group until it is cleared.
+- Clusters show point counts and scale with zoom. A selected cluster removes its green sightings and shows the solid selected color. Spotted Now and Year-round list that group until it is cleared.
 - Selecting an area reverse-geocodes the center into the Current Location value.
 - Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
-- Search focus keeps the label and shows ✕; ✕ clears and dismisses.
+- Search focus keeps the label and shows ✕; ✕ clears and dismisses. Typing edits the label instead of replacing it on the first character.
 - Partial membership status line under the map is removed.
+- The radius sentence under the location card is not shown.

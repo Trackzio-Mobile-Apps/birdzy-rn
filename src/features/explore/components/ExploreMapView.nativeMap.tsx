@@ -4,6 +4,7 @@ import {
   metresPerPixel,
   type ExploreSelectedArea,
 } from "../exploreArea";
+import { distanceKm } from "../services/exploreGeoJSON";
 import { activityCircleRadius } from "./activityCircleRadius";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
@@ -88,10 +89,17 @@ const CLUSTER_CIRCLE = {
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
+// Mapbox drops the symbol if text-font is missing or not in the style, which
+// left both the card map and the expanded map without counts. Street/Dark in
+// this SDK are streets-v11 / dark-v10 (DIN Offc Pro), not streets-v12's DIN Pro.
+// White with a dark halo stays readable on the translucent green disc.
 const CLUSTER_TEXT = {
   textField: ["to-string", ["get", "point_count"]] as unknown as string,
+  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
   textSize: 12,
-  textColor: EXPLORE_COLORS.sightingsFill,
+  textColor: "#FFFFFF",
+  textHaloColor: "#14532D",
+  textHaloWidth: 1.25,
   textAllowOverlap: true,
   textIgnorePlacement: true,
   textPadding: 2,
@@ -105,17 +113,17 @@ const POINT_CIRCLE = {
 };
 /**
  * Selected-area highlight at the zoom of the tap, converted to metres once and
- * drawn as a polygon. The green sightings inside it are removed from the
- * source, so the area stays the legend purple and does not grow when zooming out.
+ * drawn as a polygon. Sightings inside it are removed from the green source,
+ * and the fill is the solid selected color so green cannot show through.
  */
 const SELECTED_AREA_RADIUS_PX = 42;
 const SELECTED_FILL = {
   fillColor: EXPLORE_COLORS.selectedFill,
-  fillOpacity: EXPLORE_COLORS.selectedOpacity,
+  fillOpacity: 1,
 };
 const SELECTED_FILL_DARK = {
   fillColor: EXPLORE_COLORS.selectedFillDark,
-  fillOpacity: EXPLORE_COLORS.selectedOpacity,
+  fillOpacity: 1,
 };
 const SELECTED_LINE = {
   lineColor: EXPLORE_COLORS.selectedStroke,
@@ -167,6 +175,22 @@ export type ExploreMapViewProps = {
 
 const featureKey = (id: unknown): string | number | null =>
   typeof id === "string" || typeof id === "number" ? id : null;
+
+/** Screen size of a cluster disc at the location zoom, matching CLUSTER_RADIUS_AT_LOCATION_ZOOM. */
+function clusterPixels(count: number | undefined): number {
+  if (typeof count !== "number") return 10;
+  if (count >= 50) return 40;
+  if (count >= 20) return 32;
+  if (count >= 5) return 24;
+  return 16;
+}
+
+type SelectionDisc = {
+  polygon: Polygon;
+  center: [number, number];
+  radiusMetres: number;
+  count: number | null;
+};
 
 /** The drawn source omits a selected group's sightings; other clusters stay. */
 const ExploreActivitySource = React.memo(function ExploreActivitySource({
@@ -233,7 +257,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     MAPBOX_ACCESS_TOKEN ? "loading" : "error"
   );
-  const [highlight, setHighlight] = useState<Polygon | null>(null);
+  const [highlight, setHighlight] = useState<SelectionDisc | null>(null);
   const [pending, setPending] = useState(false);
   const [excluded, setExcluded] = useState<Set<string | number>>(new Set());
   const [selectedPin, setSelectedPin] = useState<{
@@ -297,19 +321,23 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     return () => clearTimeout(timer);
   }, [status, instance, expanded]);
 
-  const shape = useMemo(
-    () =>
-      excluded.size
-        ? {
-            ...geoJSON,
-            features: geoJSON.features.filter((feature) => {
-              const id = featureKey(feature.id);
-              return id == null || !excluded.has(id);
-            }),
-          }
-        : geoJSON,
-    [geoJSON, excluded]
-  );
+  const shape = useMemo(() => {
+    if (!excluded.size && !highlight) return geoJSON;
+    return {
+      ...geoJSON,
+      features: geoJSON.features.filter((feature) => {
+        const id = featureKey(feature.id);
+        if (id != null && excluded.has(id)) return false;
+        if (!highlight || feature.geometry?.type !== "Point") return true;
+        const [lng, lat] = feature.geometry.coordinates;
+        return (
+          distanceKm({ lat: highlight.center[1], lng: highlight.center[0] }, lng, lat) *
+            1000 >
+          highlight.radiusMetres
+        );
+      }),
+    };
+  }, [geoJSON, excluded, highlight]);
   const pinUrl = selectedPin ? pinImages?.[selectedPin.birdsLifeId] : undefined;
   const onActivityPress = useCallback(
     async (event: OnPressEvent) => {
@@ -362,9 +390,15 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
         const radiusMetres =
-          SELECTED_AREA_RADIUS_PX * metresPerPixel(latitude, savedCamera.current.zoomLevel);
+          Math.max(SELECTED_AREA_RADIUS_PX, clusterPixels(count)) *
+          metresPerPixel(latitude, savedCamera.current.zoomLevel);
         setPending(false);
-        setHighlight(circlePolygon(coordinate, radiusMetres));
+        setHighlight({
+          polygon: circlePolygon(coordinate, radiusMetres),
+          center: coordinate,
+          radiusMetres,
+          count: typeof count === "number" ? count : null,
+        });
         setExcluded(leafIds);
         const lone = typeof count === "number" ? undefined : [...ids][0];
         setSelectedPin(lone ? { birdsLifeId: lone, coordinate } : null);
@@ -457,7 +491,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               id="explore-selection"
               shape={{
                 type: "Feature",
-                geometry: highlight,
+                geometry: highlight.polygon,
                 properties: {},
               }}
               onPress={() => clearSelection()}
@@ -471,6 +505,22 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
                 style={isDark ? SELECTED_LINE_DARK : SELECTED_LINE}
               />
             </ShapeSource>
+          )}
+          {highlight?.count != null && (
+            <MarkerView
+              coordinate={highlight.center}
+              anchor={{ x: 0.5, y: 0.5 }}
+              allowOverlap
+            >
+              <View pointerEvents="none">
+                <Text
+                  allowFontScaling={false}
+                  style={styles.selectedCount}
+                >
+                  {highlight.count}
+                </Text>
+              </View>
+            </MarkerView>
           )}
           {highlight && selectedPin && (
             <MarkerView
@@ -719,6 +769,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  selectedCount: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+    textShadowColor: "#3F2A48",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 2,
   },
   header: {
     height: 48,

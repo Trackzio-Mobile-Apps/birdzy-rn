@@ -1,5 +1,14 @@
 # Birdzy — handover change history
 
+## 2026-12-14 — Explore search editor, area lookup, cluster counts and solid selection
+
+- The “Explore within 50 km…” / scope sentence is not rendered under the location card. That was already true in source; this pass confirms it and leaves it off.
+- Tapping the location search text keeps that place in the field and shows ✕. Further typing edits the text. ✕ still clears and dismisses. Forward and reverse geocoding include neighborhoods, localities, districts, streets and addresses, and reverse lookup keeps the finest area when a city is also returned.
+- Cluster counts on the card map and the expanded map use white text and a dark halo. The font stack is `DIN Offc Pro Medium` (streets-v11 / dark-v10 in this SDK); an earlier mid-pass used `DIN Pro Medium`, which Mapbox drops on these styles so counts never appeared. Selecting a cluster hides green points inside the disc (by leaf id and by distance) and fills the area with solid `#725481`. The count stays on that disc.
+- Source: [ExploreLocationSearchBar.tsx](../../src/features/explore/components/ExploreLocationSearchBar.tsx), [geocodingApi.ts](../../src/features/explore/utils/geocodingApi.ts), [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx).
+- Docs: [FLOWS](FLOWS.md), [API_AND_DATA](API_AND_DATA.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore --runInBand --no-coverage` passed (25 suites / 155 tests). `npx tsc --noEmit` passed. `python3 docs/handover/check_docs.py` passed (14 pages / 367 local links). Device map and search were not re-checked after the font fix. Owner unassigned.
+
 ## 2026-12-11 — Explore cluster selection and counts on the prd branch
 
 - Ported the Explore cluster fixes from `codex/explore-near-optimization` onto `prd/free-limits-and-wizard-results`, keeping this branch's selected-area design (purple legend area; the selected group's sightings are removed from the source, as documented in [FLOWS](FLOWS.md)). A tap does not move the camera. Tapping the same cluster again clears it. Expanding while a cluster is still being read keeps the loading panel, and the panel sits above the map's loading cover. An expanded map that finishes idling is no longer left on the loader. Activity circles scale with zoom and keep a 3 dp minimum at wide zoom. Repeated sightings of one species draw as one point. Spotted Now draws only in-season birds once its list has fully loaded; incomplete lists keep every bird. While a group is selected the map layer is frozen, so zooming or panning does not change it.
