@@ -322,7 +322,9 @@ class AuthService {
   async forgotPassword(handle: string): Promise<void> {
     try {
       const request: ForgotPasswordRequest = { handle };
-      console.log("request", request);
+      if (__DEV__) {
+        console.log("request", request);
+      }
       const response = await authApi.forgotPassword(request);
 
       const successFlag = (response as { success?: boolean }).success;

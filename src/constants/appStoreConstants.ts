@@ -4,14 +4,19 @@
  *
  * Android app link: https://play.google.com/store/apps/details?id=com.trackzio.birds
  * Store URLs can be overridden via Firebase Remote Config (androidPlayStoreUrl, iosAppStoreUrl).
+ * iOS listing id: set APP_STORE_ID in env (or RC iosAppStoreUrl). Do not use Rockzy id 6758651735.
  */
 
 import { Platform } from "react-native";
-/** Android package ID for Google Play Store (Birdzy) */
-export const ANDROID_PACKAGE_ID = "com.trackzio.birds" as const;
+import { APP_STORE_ID, PLAY_STORE_ID } from "./env";
 
-/** iOS App Store ID — TODO: set when Birdzy has a listing (do not use Rockzy id 6758651735). */
-export const IOS_APP_STORE_ID = "" as const;
+/** Android package ID for Google Play Store (Birdzy) */
+export const ANDROID_PACKAGE_ID = (
+  PLAY_STORE_ID || "com.trackzio.birds"
+) as string;
+
+/** iOS App Store ID from env when Birdzy has a listing; empty until set. */
+export const IOS_APP_STORE_ID = (APP_STORE_ID || "") as string;
 
 /** App rating/sharing constants (static fallbacks when Remote Config is not used) */
 export const APP_STORE_CONSTANTS = {

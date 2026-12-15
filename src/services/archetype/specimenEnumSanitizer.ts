@@ -44,6 +44,24 @@ export function isSpecimenEnumValidationError(
 }
 
 /**
+ * Known Specimen-schema rejects observed in production (2026-11-23).
+ * Strip these before the first POST so wishlist add avoids a guaranteed 500
+ * when the backend enum still lags archetype/filteritems.
+ * Remove entries once Specimen enums include the value.
+ */
+export const KNOWN_SPECIMEN_ENUM_REJECTS: RejectedEnumValue[] = [
+  { field: "flightPattern", value: "Mixed", path: "flightPattern.0" },
+];
+
+/** Pre-strip known-bad enum values from a specimen payload. */
+export function stripKnownSpecimenEnumRejects<T>(payload: T): {
+  payload: T;
+  changed: boolean;
+} {
+  return stripRejectedEnumValues(payload, KNOWN_SPECIMEN_ENUM_REJECTS);
+}
+
+/**
  * Returns a copy of `payload` with each rejected value removed from every key named
  * `field` (at any depth). Arrays drop the value; a matching string is removed; arrays
  * left empty are removed. Returns `changed: false` when nothing matched.

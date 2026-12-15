@@ -4,6 +4,21 @@ import { useFocusEffect } from "@react-navigation/native";
 import { soundRecordingService } from "../../../services/audio/soundRecording.service";
 import { useAppLogsStore } from "../../app-logs/app-logs.store";
 
+/** Warm the first remote sound URL for visible catalogue / search cards. */
+export function prefetchCatalogueCardSounds(
+  items: Array<{ soundUrls?: string[] | null } | null | undefined>,
+  limit = 8
+): void {
+  const urls: string[] = [];
+  for (const item of items) {
+    const first = item?.soundUrls?.find(
+      (uri) => typeof uri === "string" && uri.trim().length > 0
+    );
+    if (first) urls.push(first.trim());
+  }
+  soundRecordingService.prefetchMany(urls, limit);
+}
+
 /** Play / stop the first bird sound on a catalogue card (Figma 8609:40912 speaker). */
 export function useCatalogueCardSound() {
   const [playingId, setPlayingId] = useState<string | null>(null);

@@ -36,6 +36,7 @@ import { AppCard } from "../../../components/shared";
 import { RemoveFromWishlistConfirmation } from "../../../components/RemoveFromWishlistConfirmation";
 import FilterModal from "../../../organisms/FilterModal/FilterModal";
 import { FilterState } from "../../../organisms/FilterModal/types";
+import { FLATLIST_CONFIG } from "../../../constants/appConstants";
 import { mushroomSpecimenService } from "../../../services/specimen/mushroomSpecimen.service";
 import { archetypeService } from "../../../services/archetype/archetype.service";
 import { CardSkeleton } from "../../../components/skeleton";
@@ -458,6 +459,13 @@ export const WishlistScreen: React.FC = () => {
               }
               numColumns={gridColumns}
               key={`adaptive-grid-${gridColumns}`}
+              initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+              maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+              windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+              updateCellsBatchingPeriod={
+                FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD
+              }
+              removeClippedSubviews={FLATLIST_CONFIG.REMOVE_CLIPPED_SUBVIEWS}
               columnWrapperStyle={
                 gridColumns > 1
                   ? [styles.columnWrapper, { paddingHorizontal: spacing[6] }]
@@ -485,7 +493,7 @@ export const WishlistScreen: React.FC = () => {
                       });
                       const hasArchetypeId = !!item.archetypeId;
                       navigation.navigate("BirdDetails", {
-                        mushroomId: hasArchetypeId
+                        birdId: hasArchetypeId
                           ? item.archetypeId!
                           : item.specimenId,
                         source: "collection",

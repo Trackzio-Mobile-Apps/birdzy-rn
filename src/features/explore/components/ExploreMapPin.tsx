@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import FastImage from "react-native-fast-image";
+import { EXPLORE_COLORS } from "../content/explore.colors";
 import { useTheme } from "../../../hooks/useTheme";
 
 /** Pin geometry from the Explore design: 28px disc, 2px padding, photo inside, tail below. */
@@ -11,14 +12,18 @@ const TAIL = 10;
 type Props = {
   /** Present once the list has a photo URL for this species; chrome still shows without it. */
   imageUrl?: string;
+  /** Figma 8717:61771 — purple chrome when this pin is the focused bird. */
+  selected?: boolean;
 };
 
 /** A single bird's photo in a map pin, anchored at the tail tip. */
-export const ExploreMapPin: React.FC<Props> = ({ imageUrl }) => {
+export const ExploreMapPin: React.FC<Props> = ({ imageUrl, selected }) => {
   const theme = useTheme();
-  const fill = theme.colors.surfacePrimary;
+  const fill = selected
+    ? EXPLORE_COLORS.selectedStroke
+    : theme.colors.surfacePrimary;
   return (
-    <View accessibilityLabel="Bird" style={styles.container} pointerEvents="none">
+    <View accessibilityLabel="Bird" style={styles.container}>
       <View style={[styles.tail, { backgroundColor: fill }]} />
       <View style={[styles.disc, { backgroundColor: fill }]}>
         {imageUrl ? (

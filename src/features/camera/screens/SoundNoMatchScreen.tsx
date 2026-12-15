@@ -1,10 +1,12 @@
 /**
  * Sound identification — no matches (Figma 8890:125343 / 8890:125344).
+ * Full screen (not a popup). Try Again re-analyzes on this same screen.
  */
 
 import { AppImage } from "@/components/AppImage";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   StatusBar,
@@ -39,21 +41,65 @@ import { IdentificationLocationBanner } from "../components/IdentificationLocati
 import { SoundSampleCard } from "../components/SoundSampleCard";
 import { SoundRecordingNoteCard } from "../components/SoundRecordingNoteCard";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
-import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
+import {
+  getIdentificationUserLocationForApi,
+  shouldShowLocationBannerAsGranted,
+} from "../locationToggle.helpers";
 import { looksLikeCoordLabel } from "../resolveLocationAddress";
 import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
 import { formatSoundStamp } from "../utils/soundCrop";
 import { saveUnknownSoundRecording } from "../utils/saveSoundRecording";
 import { canAddAudioGalleryClip } from "../../../services/session/audioGalleryLimit.service";
 import { navigateToSubscriptionMain } from "../../../utils/navigation";
-import { AddSoundNotePopup } from "../../../molecules/Modal";
+import {
+  AddSoundNotePopup,
+  LimitReachedBottomSheet,
+} from "../../../molecules/Modal";
 import { ReportModal } from "../../../molecules/ReportModal";
 import { sendRatingFeedback } from "../../../services/rating/ratingFeedback.service";
 import { shareBird } from "../../../utils/shareUtils";
+import { aiService } from "../../../services";
+import {
+  useSubscriptionStore,
+  selectIsPremium,
+} from "../../subscription/subscription.store";
+import { canIdentifyByMode } from "../../../services/session/usageLimit.service";
+import {
+  beginSoundScanAttempt,
+  completeSoundScanAttempt,
+  cancelSoundScanAttempt,
+} from "../../../services/session/scanQuota";
+import { newScanAttemptId } from "../../../services/session/scanAllowance";
+import type { ScanAttempt } from "../../../services/session/scanAllowance";
+import {
+  mapIdentificationToPossibleMatch,
+  getPossibleMatchThumbnailUri,
+} from "../../../utils/mushroomApiMappers";
+import { awaitPrefetchRemoteImages } from "../../../utils/prefetchImages";
+import { analyticsService } from "../../../services/analytics/analytics.service";
+import { EVENTS } from "../../../services/analytics/analytics.events";
+import { performanceService } from "../../../services/performance/performance.service";
+import { rescheduleInactivityNotifications } from "../../../services/notifications/scheduledNotifications.service";
+import {
+  incrementLifetimeIdentificationCount,
+  isIdentificationMilestone,
+} from "../../../services/session/identificationMilestone.service";
+import { setPendingIdentificationMilestone } from "../../../services/session/identificationMilestonePending.service";
+import { useIdentificationResultsStore } from "../identificationResults.store";
+import { resetCameraStackToResults } from "../identifyCameraNavigation";
+import {
+  classifySoundIdentifyError,
+  type SoundIdentifyErrorKind,
+} from "../utils/classifySoundIdentifyError";
+import {
+  NoiseTooHighModal,
+  SoundIdentifyRetryableErrorModal,
+} from "../components/BirdSoundErrorModals";
 
 const copy = CAMERA_STRINGS.sound;
 const noMatchCopy = copy.noMatch;
 const LIST_PADDING = 20;
+const BIRD_IDENTIFICATION_TRACE = "bird_identification";
 
 type Route = RouteProp<CameraStackParamList, "SoundNoMatch">;
 type Nav = NativeStackNavigationProp<CameraStackParamList, "SoundNoMatch">;
@@ -65,12 +111,17 @@ export const SoundNoMatchScreen: React.FC = () => {
   const { showToast } = useToast();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
+  const isPremium = useSubscriptionStore(selectIsPremium);
 
   const audioUri = route.params.audioUri;
   const audioDurationSec = route.params.audioDurationSec ?? 0;
   const recordedAt = route.params.recordedAt ?? Date.now();
-  const uploadedSoundUrls = route.params.uploadedSoundUrls ?? [];
-  const uploadedImageUrls = route.params.uploadedImageUrls ?? [];
+  const [uploadedSoundUrls, setUploadedSoundUrls] = useState(
+    () => route.params.uploadedSoundUrls ?? []
+  );
+  const [uploadedImageUrls, setUploadedImageUrls] = useState(
+    () => route.params.uploadedImageUrls ?? []
+  );
 
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -78,6 +129,18 @@ export const SoundNoMatchScreen: React.FC = () => {
   const [savingRecording, setSavingRecording] = useState(false);
   const [recordingNote, setRecordingNote] = useState("");
   const [savedToUnknown, setSavedToUnknown] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [loadingPhase, setLoadingPhase] = useState<"analyzing" | "preparing">(
+    "analyzing"
+  );
+  const [soundError, setSoundError] = useState<SoundIdentifyErrorKind | null>(
+    null
+  );
+  const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
+
+  const runIdRef = useRef(0);
+  const activeAttempt = useRef<ScanAttempt | null>(null);
+  const startingRef = useRef(false);
 
   const { playingId, toggleSound } = useCatalogueCardSound();
   const {
@@ -109,16 +172,40 @@ export const SoundNoMatchScreen: React.FC = () => {
     }, [syncPermission])
   );
 
+  useEffect(
+    () => () => {
+      runIdRef.current += 1;
+      if (activeAttempt.current) cancelSoundScanAttempt(activeAttempt.current);
+      activeAttempt.current = null;
+    },
+    []
+  );
+
   const returnTo = route.params.returnTo;
 
+  const cancelAnalysis = useCallback(() => {
+    runIdRef.current += 1;
+    startingRef.current = false;
+    setIsAnalyzing(false);
+    setLoadingPhase("analyzing");
+    if (activeAttempt.current) {
+      cancelSoundScanAttempt(activeAttempt.current);
+      activeAttempt.current = null;
+    }
+  }, []);
+
   const handleBack = useCallback(() => {
+    if (isAnalyzing) {
+      cancelAnalysis();
+      return;
+    }
     if (returnTo?.tab === "Home") {
       navigation.getParent()?.navigate("Home", { screen: "AudioGallery" });
       return;
     }
     if (navigation.getState().index > 0) navigation.goBack();
     else navigation.replace("SoundIdentify");
-  }, [navigation, returnTo]);
+  }, [navigation, returnTo, isAnalyzing, cancelAnalysis]);
 
   useBackHandler({
     enabled: showMenu,
@@ -138,26 +225,175 @@ export const SoundNoMatchScreen: React.FC = () => {
     priority: 5,
   });
 
-  const handleTryAgain = useCallback(() => {
-    if (!showLocationAsGranted) return;
-    navigation.replace("DiagnosisLoading", {
-      returnTo,
-      audioUri,
-      audioDurationSec,
-      recordedAt,
-      cropStartSec: route.params.cropStartSec,
-      cropDurationSec: route.params.cropDurationSec,
-      identifyMode: "sound",
-    });
+  const handleTryAgain = useCallback(async () => {
+    if (!showLocationAsGranted || startingRef.current || !audioUri) return;
+
+    startingRef.current = true;
+    const runId = ++runIdRef.current;
+    const isStale = () => runIdRef.current !== runId;
+
+    setSoundError(null);
+    setShowUpgradeSheet(false);
+    setLoadingPhase("analyzing");
+    setIsAnalyzing(true);
+
+    void performanceService.startTrace(BIRD_IDENTIFICATION_TRACE);
+    const stopIdentificationTrace = async (
+      outcome: "success" | "failure" | "limit" | "invalid_input"
+    ) => {
+      await performanceService.addAttribute(
+        BIRD_IDENTIFICATION_TRACE,
+        "outcome",
+        outcome
+      );
+      await performanceService.stopTrace(BIRD_IDENTIFICATION_TRACE);
+    };
+
+    try {
+      if (!isPremium) {
+        const allowed = await canIdentifyByMode("sound");
+        if (isStale()) return;
+        if (!allowed) {
+          analyticsService.logEvent(EVENTS.identification_limit_reached, {
+            source: "sound_no_match_retry",
+          });
+          analyticsService.logEvent(EVENTS.identification_limit_exceeded);
+          await stopIdentificationTrace("limit");
+          if (!isStale()) {
+            setIsAnalyzing(false);
+            setShowUpgradeSheet(true);
+          }
+          return;
+        }
+      }
+
+      const start = await beginSoundScanAttempt(newScanAttemptId());
+      if (isStale()) {
+        if (start.status === "ready") cancelSoundScanAttempt(start.attempt);
+        return;
+      }
+      if (start.status !== "ready") {
+        setIsAnalyzing(false);
+        if (start.status === "blocked") setShowUpgradeSheet(true);
+        return;
+      }
+      activeAttempt.current = start.attempt;
+
+      const userLocation = getIdentificationUserLocationForApi();
+      const soundResult = await aiService.identifyBirdSound(
+        audioUri,
+        userLocation
+      );
+      if (isStale()) return;
+
+      if (
+        soundResult.matchesFoundCount === 0 ||
+        !soundResult.matches?.length
+      ) {
+        analyticsService.logEvent(EVENTS.identify_result_fail);
+        analyticsService.logEvent(EVENTS.identification_done_failure);
+        analyticsService.logEvent(EVENTS.identify_result, { result: "fail" });
+        await stopIdentificationTrace("failure");
+        await completeSoundScanAttempt(start.attempt, "failure");
+        activeAttempt.current = null;
+        if (isStale()) return;
+        if (soundResult.soundUrls?.length) {
+          setUploadedSoundUrls(soundResult.soundUrls);
+        }
+        if (soundResult.imageUrls?.length) {
+          setUploadedImageUrls(soundResult.imageUrls);
+        }
+        useIdentificationResultsStore.getState().setResults([], undefined, {
+          uploadedSoundUrls: soundResult.soundUrls,
+          uploadedImageUrls: soundResult.imageUrls,
+        });
+        setIsAnalyzing(false);
+        setLoadingPhase("analyzing");
+        return;
+      }
+
+      const possibleMatches = soundResult.matches.map(
+        mapIdentificationToPossibleMatch
+      );
+      analyticsService.logEvent(EVENTS.identify_result_success);
+      analyticsService.logEvent(EVENTS.identification_done_success);
+      analyticsService.logEvent(EVENTS.identify_result, { result: "success" });
+      void stopIdentificationTrace("success");
+
+      const thumbnailUris = possibleMatches
+        .slice(0, 5)
+        .map((match) => getPossibleMatchThumbnailUri(match))
+        .filter((uri): uri is string => !!uri);
+      void awaitPrefetchRemoteImages(thumbnailUris, 5, 0);
+
+      if (isStale()) return;
+      await completeSoundScanAttempt(start.attempt, "success");
+      activeAttempt.current = null;
+      if (isStale()) return;
+
+      setLoadingPhase("preparing");
+      useIdentificationResultsStore.getState().setResults(
+        possibleMatches,
+        undefined,
+        {
+          uploadedSoundUrls: soundResult.soundUrls,
+          uploadedImageUrls: soundResult.imageUrls,
+        }
+      );
+      resetCameraStackToResults(navigation, "OtherPossibleMatches", {
+        title: CAMERA_STRINGS.results.possibleMatchesHeading,
+        matches: possibleMatches,
+        fromSound: true,
+        returnTo,
+        audioUri,
+        audioDurationSec,
+        recordedAt,
+      });
+
+      void (async () => {
+        rescheduleInactivityNotifications().catch(() => undefined);
+        const lifetimeCount = await incrementLifetimeIdentificationCount();
+        if (isIdentificationMilestone(lifetimeCount)) {
+          await setPendingIdentificationMilestone(lifetimeCount);
+        }
+      })();
+    } catch (error) {
+      console.warn("Sound no-match retry error:", error);
+      analyticsService.logEvent(EVENTS.identify_result_fail);
+      analyticsService.logEvent(EVENTS.identification_done_failure);
+      analyticsService.logEvent(EVENTS.identify_result, { result: "fail" });
+      await stopIdentificationTrace("failure");
+      const kind = classifySoundIdentifyError(error);
+      if (activeAttempt.current) {
+        if (kind === "noBird") {
+          await completeSoundScanAttempt(activeAttempt.current, "failure");
+        } else {
+          cancelSoundScanAttempt(activeAttempt.current);
+        }
+        activeAttempt.current = null;
+      }
+      if (isStale()) return;
+      setIsAnalyzing(false);
+      setLoadingPhase("analyzing");
+      // Stay on this no-match screen for genuine empty results; only surface
+      // noise/network popups for recoverable technical failures.
+      if (kind === "noBird") return;
+      setSoundError(kind);
+    } finally {
+      startingRef.current = false;
+      if (activeAttempt.current) {
+        cancelSoundScanAttempt(activeAttempt.current);
+        activeAttempt.current = null;
+      }
+    }
   }, [
-    navigation,
     showLocationAsGranted,
-    returnTo,
     audioUri,
+    isPremium,
+    navigation,
+    returnTo,
     audioDurationSec,
     recordedAt,
-    route.params.cropStartSec,
-    route.params.cropDurationSec,
   ]);
 
   const handleSaveRecording = useCallback(() => {
@@ -346,10 +582,14 @@ export const SoundNoMatchScreen: React.FC = () => {
                   permissionGranted={false}
                   locationLabel={locationLabel}
                   prompt={noMatchCopy.enableLocationPrompt}
+                  readOnly={isAnalyzing}
                   onToggleLocation={(enabled) => {
+                    if (isAnalyzing) return;
                     if (enabled) void handleToggleOn();
                   }}
-                  onPressLocation={() => void handleToggleOn()}
+                  onPressLocation={() => {
+                    if (!isAnalyzing) void handleToggleOn();
+                  }}
                 />
               ) : soundPlace ? (
                 <View
@@ -367,7 +607,9 @@ export const SoundNoMatchScreen: React.FC = () => {
                     {copy.locationSpottedPrefix}
                     <Text
                       style={styles.locationLink}
-                      onPress={() => openCustomLocationSheet()}
+                      onPress={() => {
+                        if (!isAnalyzing) openCustomLocationSheet();
+                      }}
                     >
                       {soundPlace}
                     </Text>
@@ -375,7 +617,7 @@ export const SoundNoMatchScreen: React.FC = () => {
                 </View>
               ) : null}
 
-              {savedToUnknown ? (
+              {savedToUnknown && !isAnalyzing ? (
                 <SoundRecordingNoteCard
                   note={recordingNote}
                   onPressEdit={() => setShowAddNote(true)}
@@ -383,80 +625,108 @@ export const SoundNoMatchScreen: React.FC = () => {
               ) : null}
 
               <View style={styles.emptyWrap}>
-                <AppImage
-                  source={Images.soundLibraryEmptyBird}
-                  style={styles.emptyArt}
-                  resizeMode="contain"
-                />
-                <Text
-                  style={[styles.emptyTitle, { color: colors.textPrimary }]}
-                >
-                  {noMatchCopy.title}
-                </Text>
-                <Text
-                  style={[styles.emptyBody, { color: colors.textSecondary }]}
-                >
-                  {showLocationAsGranted
-                    ? noMatchCopy.bodyWithLocation
-                    : noMatchCopy.bodyNoLocation}
-                </Text>
+                {isAnalyzing ? (
+                  <>
+                    <ActivityIndicator size="large" color={colors.primaryCTA} />
+                    <Text
+                      style={[
+                        styles.emptyBody,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      {loadingPhase === "preparing"
+                        ? copy.preparingMatches
+                        : "Analyzing your data... almost there, stay tuned for the final result!"}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <AppImage
+                      source={Images.soundLibraryEmptyBird}
+                      style={styles.emptyArt}
+                      resizeMode="contain"
+                    />
+                    <Text
+                      style={[
+                        styles.emptyTitle,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {noMatchCopy.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.emptyBody,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      {showLocationAsGranted
+                        ? noMatchCopy.bodyWithLocation
+                        : noMatchCopy.bodyNoLocation}
+                    </Text>
+                  </>
+                )}
               </View>
             </View>
 
-            <View style={styles.footer}>
-              <TouchableOpacity
-                onPress={handleTryAgain}
-                disabled={!showLocationAsGranted}
-                activeOpacity={0.85}
-                style={[
-                  styles.primaryBtn,
-                  {
-                    backgroundColor: showLocationAsGranted
-                      ? colors.primaryCTA
-                      : isDark
-                      ? colors.borderSecondary
-                      : "#D1D1D1",
-                  },
-                ]}
-              >
-                <Text
+            {!isAnalyzing ? (
+              <View style={styles.footer}>
+                <TouchableOpacity
+                  onPress={() => {
+                    void handleTryAgain();
+                  }}
+                  disabled={!showLocationAsGranted}
+                  activeOpacity={0.85}
                   style={[
-                    styles.primaryBtnLabel,
+                    styles.primaryBtn,
                     {
-                      color: showLocationAsGranted
-                        ? "#FFFFFF"
+                      backgroundColor: showLocationAsGranted
+                        ? colors.primaryCTA
                         : isDark
-                        ? colors.textTertiary
-                        : "#B0B0B0",
+                        ? colors.borderSecondary
+                        : "#D1D1D1",
                     },
                   ]}
                 >
-                  {noMatchCopy.tryAgain}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => {
-                  void handleSaveRecording();
-                }}
-                activeOpacity={0.85}
-                style={[
-                  styles.secondaryBtn,
-                  {
-                    borderColor: colors.border0,
-                    backgroundColor: colors.surfacePrimary,
-                  },
-                ]}
-              >
-                <Text
+                  <Text
+                    style={[
+                      styles.primaryBtnLabel,
+                      {
+                        color: showLocationAsGranted
+                          ? "#FFFFFF"
+                          : isDark
+                          ? colors.textTertiary
+                          : "#B0B0B0",
+                      },
+                    ]}
+                  >
+                    {noMatchCopy.tryAgain}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    void handleSaveRecording();
+                  }}
+                  activeOpacity={0.85}
                   style={[
-                    styles.secondaryBtnLabel,
-                    { color: colors.textPrimary },
+                    styles.secondaryBtn,
+                    {
+                      borderColor: colors.border0,
+                      backgroundColor: colors.surfacePrimary,
+                    },
                   ]}
                 >
-                  {noMatchCopy.saveRecording}
-                </Text>
-              </TouchableOpacity>
-            </View>
+                  <Text
+                    style={[
+                      styles.secondaryBtnLabel,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    {noMatchCopy.saveRecording}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -493,6 +763,39 @@ export const SoundNoMatchScreen: React.FC = () => {
         }}
         onContinue={(note) => {
           void handleNoteContinue(note);
+        }}
+      />
+      <LimitReachedBottomSheet
+        visible={showUpgradeSheet}
+        onClose={() => {
+          setShowUpgradeSheet(false);
+        }}
+        onUpgrade={() => {
+          analyticsService.logEvent(EVENTS.identification_limit_upgrade_click, {
+            source: "sound_no_match",
+          });
+          setShowUpgradeSheet(false);
+          navigateToSubscriptionMain();
+        }}
+        limitType="soundIdentification"
+      />
+      <NoiseTooHighModal
+        visible={soundError === "noise"}
+        onClose={() => {
+          setSoundError(null);
+          navigation.replace("SoundIdentify");
+        }}
+        onRetry={() => {
+          setSoundError(null);
+          navigation.replace("SoundIdentify");
+        }}
+      />
+      <SoundIdentifyRetryableErrorModal
+        visible={soundError === "retryable"}
+        onClose={() => setSoundError(null)}
+        onRetry={() => {
+          setSoundError(null);
+          void handleTryAgain();
         }}
       />
     </>
@@ -560,7 +863,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   locationCard: {
-    borderRadius: Radius.sm,
+    borderRadius: 8,
     borderWidth: 1,
     padding: 12,
   },

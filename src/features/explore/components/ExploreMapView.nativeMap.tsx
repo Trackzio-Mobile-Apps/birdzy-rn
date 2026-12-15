@@ -69,18 +69,18 @@ const POINT_FILTER = ["!", ["has", "point_count"]] as const;
 // Count still changes the designed size. Those sizes are the ground area at the
 // location zoom. Zooming out scales them down with the map, same as the purple
 // selected polygon; a fixed pixel radius used to cover the city.
-// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): readable green
-// activity without an oversized selected disc.
+// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): larger green
+// activity discs for tap targets and count readability.
 const CLUSTER_RADIUS_AT_LOCATION_ZOOM = [
   "step",
   ["get", "point_count"],
-  24,
+  36,
   5,
-  32,
+  48,
   20,
-  40,
+  60,
   50,
-  52,
+  72,
 ] as const;
 const areaRadius = (designedPixels: number | readonly unknown[]) =>
   activityCircleRadius(designedPixels) as unknown as number;
@@ -95,7 +95,8 @@ const CLUSTER_CIRCLE = {
 // present on streets-v11 / dark-v10; Arial Unicode is the fallback so labels are
 // not dropped when a style is missing the primary face.
 const COUNT_TEXT = {
-  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
+  // Mutable string[] — Mapbox SymbolLayerStyleProps rejects readonly tuples.
+  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"] as string[],
   textSize: 12,
   textColor: "#FFFFFF",
   textHaloColor: "#14532D",
@@ -103,7 +104,7 @@ const COUNT_TEXT = {
   textAllowOverlap: true,
   textIgnorePlacement: true,
   textPadding: 2,
-} as const;
+};
 const CLUSTER_TEXT = {
   ...COUNT_TEXT,
   textField: ["get", "point_count_abbreviated"] as unknown as string,
@@ -114,7 +115,7 @@ const POINT_COUNT_TEXT = {
   textField: "1",
 };
 const POINT_CIRCLE = {
-  circleRadius: areaRadius(24),
+  circleRadius: areaRadius(36),
   circleColor: EXPLORE_COLORS.sightingsFill,
   circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
@@ -123,9 +124,10 @@ const POINT_CIRCLE = {
 /**
  * Selected-area highlight at the zoom of the tap, converted to metres once and
  * drawn as a polygon. Figma: fill rgba(114, 84, 129, 0.20), stroke #785284 1px.
- * Shared 63.82 px radius with Shroomzy / Plantzy (not inflated by cluster size).
+ * Shared with Shroomzy / Plantzy; sized with the green ladder (not inflated by
+ * cluster size beyond this fixed radius).
  */
-const SELECTED_AREA_RADIUS_PX = 63.82;
+const SELECTED_AREA_RADIUS_PX = 72;
 const SELECTED_FILL = {
   fillColor: EXPLORE_COLORS.selectedFill,
   fillOpacity: EXPLORE_COLORS.selectedOpacity,
@@ -153,6 +155,10 @@ export type ExploreMapViewProps = {
    * as a pin inside the selected area.
    */
   pinImages?: Record<string, string>;
+  /** BirdLife id of the focused species pin (purple chrome). */
+  focusedPinId?: string | null;
+  /** Tap a photo pin inside the selected area to focus that bird. */
+  onPinPress?: (birdsLifeId: string) => void;
   onSelectionChange?: (
     archetypeIds: string[] | null,
     area?: ExploreSelectedArea
@@ -239,6 +245,8 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   focusSignal = 0,
   geoJSON = EMPTY_EXPLORE_MAP,
   pinImages,
+  focusedPinId,
+  onPinPress,
   onSelectionChange,
   clearSelectionSignal,
   headerOverlay,
@@ -402,7 +410,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
         const speciesIds = [...ids];
-        // Fixed selected disc (shared 63.82); do not grow with the green cluster.
+        // Fixed selected disc (shared 72); do not grow with the green cluster.
         const radiusMetres =
           SELECTED_AREA_RADIUS_PX *
           metresPerPixel(latitude, savedCamera.current.zoomLevel);
@@ -550,7 +558,24 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
                 anchor={{ x: 0.5, y: 1 }}
                 allowOverlap
               >
-                <ExploreMapPin imageUrl={pinImages?.[pin.birdsLifeId]} />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Select bird on map"
+                  accessibilityState={{
+                    selected: focusedPinId === pin.birdsLifeId,
+                  }}
+                  activeOpacity={0.85}
+                  hitSlop={8}
+                  onPress={() => onPinPress?.(pin.birdsLifeId)}
+                >
+                  <ExploreMapPin
+                    imageUrl={pinImages?.[pin.birdsLifeId]}
+                    selected={
+                      focusedPinId === pin.birdsLifeId ||
+                      selectedPins.length === 1
+                    }
+                  />
+                </TouchableOpacity>
               </MarkerView>
             ))}
           {center && (
@@ -607,10 +632,8 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       {expanded && (highlight || pending) && selectionOverlay && (
         <View
           onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
-          style={[
-            styles.expandedSelectionOverlay,
-            { backgroundColor: theme.colors.surfacePrimary },
-          ]}
+          style={styles.expandedSelectionOverlay}
+          pointerEvents="box-none"
         >
           {typeof selectionOverlay === "function"
             ? selectionOverlay({
@@ -779,9 +802,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingTop: 12,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
   },
   bottomControls: { position: "absolute", bottom: 7, right: 7, gap: 4 },
   button: {

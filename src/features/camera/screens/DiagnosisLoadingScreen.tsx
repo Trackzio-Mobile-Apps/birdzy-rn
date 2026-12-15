@@ -213,16 +213,22 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   const showIdentifyFailure = (error?: unknown) => {
     if (isSoundMode) {
       const kind = classifySoundIdentifyError(error);
-      if (kind === "noBird" && audioUri) {
-        useIdentificationResultsStore.getState().setResults([], undefined, {});
-        resetCameraStackToResults(navigation, "SoundNoMatch", {
-          returnTo: route.params?.returnTo,
-          audioUri,
-          audioDurationSec: audioDurationSec ?? 0,
-          recordedAt: recordedAt ?? Date.now(),
-          cropStartSec,
-          cropDurationSec,
-        });
+      // Genuine no-match is always the dedicated SoundNoMatch screen (Figma
+      // 8890:125343 / 8890:125344) — never the photo AIErrorModal / no-bird popup.
+      if (kind === "noBird") {
+        if (audioUri) {
+          useIdentificationResultsStore.getState().setResults([], undefined, {});
+          resetCameraStackToResults(navigation, "SoundNoMatch", {
+            returnTo: route.params?.returnTo,
+            audioUri,
+            audioDurationSec: audioDurationSec ?? 0,
+            recordedAt: recordedAt ?? Date.now(),
+            cropStartSec,
+            cropDurationSec,
+          });
+          return;
+        }
+        navigation.replace("SoundIdentify");
         return;
       }
       setSoundError(kind);

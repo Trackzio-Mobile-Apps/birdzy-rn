@@ -61,6 +61,10 @@ interface RemoteConfigValues {
   // Version Check
   versionCheckCooldownHours: number;
   versionCheckSessionInterval: number;
+  /** Newest store version string (e.g. "1.2.0"). Empty = no soft-update prompt. */
+  latestAppVersion: string;
+  /** Force-update floor. Empty = no hard update. */
+  minimumAppVersion: string;
 
   // Limits
   freeUserDailyScanLimit: number;
@@ -196,6 +200,8 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
   discountPopupCooldownHours: 24,
   versionCheckCooldownHours: 24,
   versionCheckSessionInterval: 5,
+  latestAppVersion: "",
+  minimumAppVersion: "",
   freeUserDailyScanLimit: 30,
   freeUserDailyPhotoScanLimit: 30,
   freeUserDailySoundScanLimit: 10,
@@ -384,6 +390,8 @@ export const initializeRemoteConfig = async (
       discountPopupCooldownHours: DEFAULT_CONFIG.discountPopupCooldownHours,
       versionCheckCooldownHours: DEFAULT_CONFIG.versionCheckCooldownHours,
       versionCheckSessionInterval: DEFAULT_CONFIG.versionCheckSessionInterval,
+      latestAppVersion: DEFAULT_CONFIG.latestAppVersion,
+      minimumAppVersion: DEFAULT_CONFIG.minimumAppVersion,
       freeUserDailyScanLimit: DEFAULT_CONFIG.freeUserDailyScanLimit,
       freeUserDailyPhotoScanLimit: DEFAULT_CONFIG.freeUserDailyPhotoScanLimit,
       freeUserDailySoundScanLimit: DEFAULT_CONFIG.freeUserDailySoundScanLimit,
@@ -712,6 +720,14 @@ const loadAndCacheConfig = async (): Promise<void> => {
         all.versionCheckSessionInterval,
         DEFAULT_CONFIG.versionCheckSessionInterval
       ),
+      latestAppVersion: getStringValue(
+        all.latestAppVersion,
+        DEFAULT_CONFIG.latestAppVersion
+      ),
+      minimumAppVersion: getStringValue(
+        all.minimumAppVersion,
+        DEFAULT_CONFIG.minimumAppVersion
+      ),
       freeUserDailyScanLimit: getNumberValue(
         all.freeUserDailyScanLimit,
         DEFAULT_CONFIG.freeUserDailyScanLimit
@@ -925,7 +941,9 @@ const loadAndCacheConfig = async (): Promise<void> => {
       Date.now().toString()
     );
 
-    console.log("✅ Remote Config values loaded and cached");
+    if (__DEV__) {
+      console.log("✅ Remote Config values loaded and cached");
+    }
 
     // Re-apply theme A/B default when RC updates (no-op if user already chose)
     try {
@@ -937,7 +955,9 @@ const loadAndCacheConfig = async (): Promise<void> => {
       // Theme experiment module may be unavailable during early init
     }
   } catch (error) {
-    console.warn("Failed to load Remote Config values:", error);
+    if (__DEV__) {
+      console.warn("Failed to load Remote Config values:", error);
+    }
     // Fallback to defaults
     cachedConfig = { ...DEFAULT_CONFIG };
   }
@@ -1004,7 +1024,9 @@ const getBooleanValue = (value: any, defaultValue: boolean): boolean => {
  */
 export const getRemoteConfig = (): RemoteConfigValues => {
   if (!isInitialized) {
-    console.warn("Remote Config not initialized, using defaults");
+    if (__DEV__) {
+      console.warn("Remote Config not initialized, using defaults");
+    }
     return { ...DEFAULT_CONFIG };
   }
 

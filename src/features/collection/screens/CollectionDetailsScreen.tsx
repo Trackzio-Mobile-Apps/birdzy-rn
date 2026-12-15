@@ -37,7 +37,7 @@ import {
   EmptyCollectionContent,
   RenameCollectionBottomSheet,
 } from "../components";
-import { useIdentificationEntryStore } from "../../camera/identificationEntry.store";
+import { useIdentificationEntry } from "../../camera/IdentificationEntryProvider";
 import { AppCard } from "../../../components/shared";
 import { FilterState } from "../../../organisms/FilterModal/types";
 import { useFeatureConfig } from "../../../config/context";
@@ -63,6 +63,7 @@ import {
   resolveArchetypeIdFromSpecimen,
 } from "../collection.utils";
 import { useBackHandler } from "../../../utils/backHandler";
+import { FLATLIST_CONFIG } from "../../../constants/appConstants";
 
 /** Figma pencil-edit-01, drawn at its 14.83 source size inside a 20pt slot. */
 function CollectionMenuPencil({ color }: { color: string }) {
@@ -141,6 +142,7 @@ export const CollectionDetailsScreen: React.FC = () => {
   const listBottomPadding = tabBarHeight + Space[4];
   const navigation = useNavigation<CollectionDetailsScreenNavigationProp>();
   const route = useRoute<CollectionDetailsScreenRouteProp>();
+  const { openIdentifyMethodChooser } = useIdentificationEntry();
   const { collectionId, collectionName, collectionData } = route.params || {};
   const _catalogueConfig = useFeatureConfig("catalogue");
 
@@ -447,7 +449,7 @@ export const CollectionDetailsScreen: React.FC = () => {
       // User-created collection: always pass specimen id so MineralDetails calls specimen getDetails API
       const useSpecimenId = isUserCreatedCollection || !hasArchetypeId;
       navigation.navigate("BirdDetails", {
-        mushroomId: useSpecimenId
+        birdId: useSpecimenId
           ? item.specimenId ?? item.id
           : item.archetypeId!,
         source: isFromWishlist ? "catalogue" : "collection",
@@ -582,16 +584,9 @@ export const CollectionDetailsScreen: React.FC = () => {
       });
       return;
     }
-    const startEntry = useIdentificationEntryStore.getState().startEntryHandler;
-    if (startEntry) {
-      startEntry();
-      return;
-    }
-    navigation.getParent()?.navigate("MainTabs", {
-      screen: "Camera",
-      params: { screen: "CameraMain" },
-    });
-  }, [navigation, isWishlistCollection]);
+    // Same Choose a Method sheet as the Identify tab (Sound / Photo / Step-by-step).
+    openIdentifyMethodChooser();
+  }, [navigation, isWishlistCollection, openIdentifyMethodChooser]);
 
   return (
     <SafeAreaView
@@ -785,11 +780,13 @@ export const CollectionDetailsScreen: React.FC = () => {
               { paddingTop: 8, paddingBottom: listBottomPadding },
             ]}
             showsVerticalScrollIndicator={false}
-            initialNumToRender={10}
-            maxToRenderPerBatch={10}
-            windowSize={5}
-            removeClippedSubviews={true}
-            updateCellsBatchingPeriod={50}
+            initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+            maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+            windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+            removeClippedSubviews={FLATLIST_CONFIG.REMOVE_CLIPPED_SUBVIEWS}
+            updateCellsBatchingPeriod={
+              FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD
+            }
           />
         )}
       </View>

@@ -35,7 +35,10 @@ export function SoundSampleCard({
 }: Props) {
   const theme = useTheme();
   const isDark = useIsDark();
-  const cardBg = isDark ? theme.colors.surfacePrimary : APP_COLORS.surfaceWhite;
+  // Figma 8890:125343 / 8890:125344 — surface-secondary card in light mode.
+  const cardBg = isDark
+    ? theme.colors.surfacePrimary
+    : theme.colors.surfaceSecondary;
   const cardBorder = isDark ? theme.colors.border0 : APP_COLORS.borderLight;
   const birdsLabel = copy.birdsCount.replace("{count}", String(birdCount));
   const remainingSec = usePlayingCountdown(isPlaying, durationSec, audioUri);
@@ -49,7 +52,7 @@ export function SoundSampleCard({
         { backgroundColor: cardBg, borderColor: cardBorder },
       ]}
     >
-      <SoundSpectrogramView height={88} playheadRatio={playheadRatio} />
+      <SoundSpectrogramView height={100} playheadRatio={playheadRatio} />
       <View style={styles.row}>
         <SoundPlayButton isPlaying={isPlaying} onPress={onTogglePlay} />
         <View style={styles.copy}>
@@ -60,7 +63,9 @@ export function SoundSampleCard({
             >
               {copy.sampleTitle}
             </Text>
-            <Text style={[styles.duration, { color: theme.colors.textPrimary }]}>
+            <Text
+              style={[styles.duration, { color: theme.colors.textSecondary }]}
+            >
               {formatSoundClipLabel(shownSec).replace(/s$/, "")}
             </Text>
           </View>
@@ -68,7 +73,7 @@ export function SoundSampleCard({
             style={[styles.meta, { color: theme.colors.textSecondary }]}
             numberOfLines={1}
           >
-            {[stamp, place?.trim(), birdsLabel].filter(Boolean).join("  •  ")}
+            {[stamp, place?.trim(), birdsLabel].filter(Boolean).join(" • ")}
           </Text>
         </View>
       </View>
@@ -81,18 +86,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     overflow: "hidden",
-    padding: 12,
-    gap: 12,
+    padding: 8,
+    gap: 8,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
   },
   copy: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 4,
   },
   titleRow: {
     flexDirection: "row",
