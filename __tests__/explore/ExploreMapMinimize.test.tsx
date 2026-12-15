@@ -165,7 +165,7 @@ test("cluster labels show point counts and circles keep their ground size", asyn
   expect(
     circles.find((node) => node.props.id === "explore-points")!.props.style
       .circleRadius
-  ).toEqual(activityCircleRadius(10));
+  ).toEqual(activityCircleRadius(24));
   await act(async () => renderer.unmount());
 });
 

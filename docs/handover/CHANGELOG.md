@@ -1,5 +1,18 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Explore green activity discs to shared default size
+
+- Green map activity circles and the selected-area disc looked too small versus Plantzy/Shroomzy. Restored the shared selected-area radius of **63.82** px (Birdzy had used 42) and raised green designed sizes to a **24** px floor (historic fixed default) stepping to **36 / 48 / 63.82**, with lone points at **24**. Zoom scaling via `activityCircleRadius` is unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Fill Explore `GEOCODING_API_KEY` from sister apps
+
+- Device logs showed Mapbox reverse geocode failing (`Unable to search locations`) because Birdzy `.env` / `.env.dev` / `.env.prod` had an empty `GEOCODING_API_KEY` on every local Birdzy branch. Mapbox token was already present. Copied the shared geocode.maps.co key (and confirmed matching base URL) from Plantzy/Shroomzy local env into Birdzy’s three env files; re-ran `node scripts/switch-env.js dev`. No secret values recorded in docs.
+- Docs: [ENVIRONMENT](ENVIRONMENT.md).
+- Validation: env presence check only (`GEOCODING_API_KEY` PRESENT len=31 after switch). Native rebuild + device reverse-geocode not re-run here. Separate `POST …/explore-map-geojson` ~30s Network Error remains open (backend/auth path; not fixed by this env fill). Owner unassigned.
+
 ## 2026-12-14 — Identification result screens product DOCX
 
 - Added [Identification-Result-Screens-Product.docx](../product/Identification-Result-Screens-Product.docx): product-level map of identify API fields to Top 5 Matches and Bird details sections (photo / sound / step-by-step differences). Linked from the handover index. No app behavior change. Device acceptance N/A.

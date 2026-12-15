@@ -100,7 +100,7 @@ Single sticky geographic selection, tap-again deselection and native cluster cir
 ## 2026-12-08 — Map UI polish
 
 - Header no longer shows the broken refresh “?” control.
-- Clusters show point counts and scale with zoom. A selected cluster removes its green sightings and shows the solid selected color. Spotted Now and Year-round list that group until it is cleared.
+- Clusters show point counts and scale with zoom. Green activity discs use a 24 px floor (up to 63.82); the selected disc matches the shared Explore default of 63.82 px. A selected cluster removes its green sightings and shows the solid selected color. Spotted Now and Year-round list that group until it is cleared.
 - Selecting an area reverse-geocodes the center into the Current Location value.
 - Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
 - Search focus keeps the label and shows ✕; ✕ clears and dismisses. Typing edits the label instead of replacing it on the first character.
