@@ -44,7 +44,10 @@ import { useFeatureConfig } from "../../../config/context";
 import { screenStyles } from "../../../styles/common";
 import { FilterState } from "../../../organisms/FilterModal/types";
 import { AppCard } from "../../../components/shared";
-import { useCatalogueCardSound } from "../hooks/useCatalogueCardSound";
+import {
+  prefetchCatalogueCardSounds,
+  useCatalogueCardSound,
+} from "../hooks/useCatalogueCardSound";
 import { useBirdsStore } from "../birds.store";
 import { CardSkeleton } from "../../../components/skeleton";
 import { waitForAuthentication } from "../../../utils/authUtils";
@@ -71,9 +74,6 @@ import { isSessionExpiryError } from "../../../services/api/errors";
 import { Radius } from "../../../design";
 import { useExploreEntry } from "../../explore/useExploreEntry";
 import { ExploreEntryButton } from "../../explore/components/ExploreEntryButton";
-// Figma 9399:156319 has no map banner under the search. The header pill stays.
-// import { useLocationPermissionGranted } from "../../explore/useLocationPermissionGranted";
-// import { HomeExploreNearYouSection } from "../../explore/components/HomeExploreNearYouSection";
 
 import {
   mapMushroomToCatalogueCard,
@@ -165,7 +165,6 @@ export const CatalogueScreen: React.FC = () => {
   >(undefined);
   const strings = useStrings();
   const { openExplore, popups: explorePopups } = useExploreEntry();
-  // const locationPermissionGranted = useLocationPermissionGranted();
   const { showToast } = useToast();
   const { playingId, toggleSound } = useCatalogueCardSound();
 
@@ -337,7 +336,9 @@ export const CatalogueScreen: React.FC = () => {
           AUTH_WAIT.CHECK_INTERVAL_MS
         );
         if (!isReady) {
-          console.log("Auth not ready, skipping mineral load");
+          if (__DEV__) {
+            console.log("Auth not ready, skipping catalogue load");
+          }
           return;
         }
       }
@@ -589,6 +590,7 @@ export const CatalogueScreen: React.FC = () => {
       (item) => item.imageUrls?.[0] ?? item.image?.uri
     );
     prefetchRemoteImages(thumbs, CATALOGUE_IMAGE_PREFETCH_LIMIT);
+    prefetchCatalogueCardSounds(filteredItems, 8);
 
     const prevLen = prevFilteredLengthRef.current;
     const len = filteredItems.length;
@@ -599,6 +601,7 @@ export const CatalogueScreen: React.FC = () => {
           .map((item) => item.imageUrls?.[0] ?? item.image?.uri),
         50
       );
+      prefetchCatalogueCardSounds(filteredItems.slice(prevLen), 8);
     }
     prevFilteredLengthRef.current = len;
   }, [filteredItems]);
@@ -607,13 +610,14 @@ export const CatalogueScreen: React.FC = () => {
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const visible = viewableItems.map(
+        (token) => token.item as CatalogueCardItem
+      );
       prefetchRemoteImages(
-        viewableItems.map((token) => {
-          const item = token.item as CatalogueCardItem;
-          return item.imageUrls?.[0] ?? item.image?.uri;
-        }),
+        visible.map((item) => item.imageUrls?.[0] ?? item.image?.uri),
         20
       );
+      prefetchCatalogueCardSounds(visible, 8);
     }
   ).current;
 
@@ -670,13 +674,13 @@ export const CatalogueScreen: React.FC = () => {
   }, [filters]);
 
   const handleItemPress = useCallback(
-    (mushroomId: string, previewUri?: string) => {
+    (birdId: string, previewUri?: string) => {
       analyticsService.logEvent(EVENTS.global_catalogue_item, {
         collection_name: selectedTab,
       });
       void prefetchRemoteImage(previewUri);
       navigation.navigate("BirdDetails", {
-        mushroomId,
+        birdId,
         source: "catalogue",
         previewImageUri: previewUri,
       });
@@ -863,25 +867,6 @@ export const CatalogueScreen: React.FC = () => {
 
         {/* Main content below header */}
         <View style={styles.contentBelowHeader}>
-          {/* Figma 9399:156319 — no Explore near you map banner between search and tabs.
-          {!hasActiveFilters && (
-            <View
-              style={[
-                styles.exploreHeader,
-                { paddingHorizontal: Space[4], marginBottom: Space[2] },
-              ]}
-            >
-              <HomeExploreNearYouSection
-                showRows={false}
-                sideMargin={Space[4]}
-                onExploreMap={() => void openExplore("growingNow")}
-                onGrowingNow={() => void openExplore("growingNow")}
-                onYearRound={() => void openExplore("yearRound")}
-                locationGranted={locationPermissionGranted !== false}
-              />
-            </View>
-          )}
-          */}
           {/* Category Tabs – hidden when filters are active */}
           {!hasActiveFilters && (
             <ScrollView
@@ -1229,9 +1214,6 @@ const styles = StyleSheet.create({
   emptyStateContainer: {
     flexGrow: 1,
     paddingBottom: 32,
-  },
-  exploreHeader: {
-    marginBottom: 16, // Space[4]
   },
   categoryCardsContainer: {
     flexDirection: "row",

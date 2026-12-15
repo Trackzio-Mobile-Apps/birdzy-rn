@@ -11,7 +11,7 @@ import {
   isFirebaseInitialized,
 } from "../../lib/firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { QUIZ_MUSHROOM_IMAGE_DEFAULTS } from "../../config/mushroomImageUrls.config";
+import { QUIZ_BIRD_IMAGE_DEFAULTS } from "../../config/quizBirdImageUrls.config";
 
 const REMOTE_CONFIG_CACHE_KEY = "remote_config_cache";
 const REMOTE_CONFIG_CACHE_TIMESTAMP_KEY = "remote_config_cache_timestamp";
@@ -61,6 +61,10 @@ interface RemoteConfigValues {
   // Version Check
   versionCheckCooldownHours: number;
   versionCheckSessionInterval: number;
+  /** Newest store version string (e.g. "1.2.0"). Empty = no soft-update prompt. */
+  latestAppVersion: string;
+  /** Force-update floor. Empty = no hard update. */
+  minimumAppVersion: string;
 
   // Limits
   freeUserDailyScanLimit: number;
@@ -69,6 +73,12 @@ interface RemoteConfigValues {
   /** Lifetime free sound allowance. Legacy daily key retained for compatibility. */
   freeUserDailySoundScanLimit: number;
   freeUserStepByStepLimit: number;
+  /** Free user: max user-created collections. Default 2. */
+  freeCollectionLimit: number;
+  /** Free user: max specimens across collections. Default 50. */
+  freeSpecimenLimit: number;
+  /** Free user: max clips in the sound recording gallery. Default 20. */
+  freeSoundClipLimit: number;
   /** Free user: max feed posts per day. Default 1. */
   freeUserDailyFeedPostLimit: number;
 
@@ -142,7 +152,7 @@ interface RemoteConfigValues {
 
   /** Android Play Store app URL (e.g. https://play.google.com/store/apps/details?id=com.trackzio.birds). Overridable via Remote Config. */
   androidPlayStoreUrl: string;
-  /** iOS App Store app URL (e.g. https://apps.apple.com/app/id6758651735). Overridable via Remote Config. */
+  /** iOS App Store app URL. Overridable via Remote Config; empty until Birdzy listing id is known. */
   iosAppStoreUrl: string;
 
   /** Privacy Policy page URL. Overridable via Remote Config. */
@@ -150,16 +160,16 @@ interface RemoteConfigValues {
   /** Terms of Service page URL. Overridable via Remote Config. */
   termsOfServiceUrl: string;
 
-  // Quiz: "Which Mushroom Are You?"
+  // Quiz: "Which Bird Are You?"
   quizEnabled: number; // 1 = enabled, 0 = disabled
-  quizMushroomImage_porcini: string;
-  quizMushroomImage_reishi: string;
-  quizMushroomImage_oyster_mushroom: string;
-  quizMushroomImage_wild_enoki: string;
-  quizMushroomImage_fly_agaric: string;
-  quizMushroomImage_lions_mane: string;
-  quizMushroomImage_morel: string;
-  quizMushroomImage_winter_chanterelle: string;
+  quizBirdImage_great_horned_owl: string;
+  quizBirdImage_barred_owl: string;
+  quizBirdImage_american_robin: string;
+  quizBirdImage_barn_swallow: string;
+  quizBirdImage_bald_eagle: string;
+  quizBirdImage_peregrine_falcon: string;
+  quizBirdImage_hermit_thrush: string;
+  quizBirdImage_snowy_owl: string;
 }
 
 // Default values (fallback if Remote Config fails)
@@ -190,10 +200,15 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
   discountPopupCooldownHours: 24,
   versionCheckCooldownHours: 24,
   versionCheckSessionInterval: 5,
+  latestAppVersion: "",
+  minimumAppVersion: "",
   freeUserDailyScanLimit: 30,
   freeUserDailyPhotoScanLimit: 30,
   freeUserDailySoundScanLimit: 10,
   freeUserStepByStepLimit: 10,
+  freeCollectionLimit: 2,
+  freeSpecimenLimit: 50,
+  freeSoundClipLimit: 20,
   freeUserDailyFeedPostLimit: 1,
   purchaseValidationMaxAttempts: 5,
   purchaseValidationDelayMs: 3000,
@@ -242,23 +257,22 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
 
   androidPlayStoreUrl:
     "https://play.google.com/store/apps/details?id=com.trackzio.birds",
-  iosAppStoreUrl: "https://apps.apple.com/app/id6758651735",
+  // TODO: Set when Birdzy has an App Store listing id (Rockzy id 6758651735 is not valid here).
+  iosAppStoreUrl: "",
 
   privacyPolicyUrl: "https://trackzio.com/privacy-policy-birdzy-ai",
   termsOfServiceUrl: "https://trackzio.com/birdzy-terms-of-service",
 
-  // Quiz: "Which Mushroom Are You?" — defaults from archetype image URLs; override via Remote Config
+  // Quiz: "Which Bird Are You?" — empty defaults use bundled artwork; override via Remote Config
   quizEnabled: 1,
-  quizMushroomImage_porcini: QUIZ_MUSHROOM_IMAGE_DEFAULTS.porcini ?? "",
-  quizMushroomImage_reishi: QUIZ_MUSHROOM_IMAGE_DEFAULTS.reishi ?? "",
-  quizMushroomImage_oyster_mushroom:
-    QUIZ_MUSHROOM_IMAGE_DEFAULTS.oyster_mushroom ?? "",
-  quizMushroomImage_wild_enoki: QUIZ_MUSHROOM_IMAGE_DEFAULTS.wild_enoki ?? "",
-  quizMushroomImage_fly_agaric: QUIZ_MUSHROOM_IMAGE_DEFAULTS.fly_agaric ?? "",
-  quizMushroomImage_lions_mane: QUIZ_MUSHROOM_IMAGE_DEFAULTS.lions_mane ?? "",
-  quizMushroomImage_morel: QUIZ_MUSHROOM_IMAGE_DEFAULTS.morel ?? "",
-  quizMushroomImage_winter_chanterelle:
-    QUIZ_MUSHROOM_IMAGE_DEFAULTS.winter_chanterelle ?? "",
+  quizBirdImage_great_horned_owl: QUIZ_BIRD_IMAGE_DEFAULTS.great_horned_owl,
+  quizBirdImage_barred_owl: QUIZ_BIRD_IMAGE_DEFAULTS.barred_owl,
+  quizBirdImage_american_robin: QUIZ_BIRD_IMAGE_DEFAULTS.american_robin,
+  quizBirdImage_barn_swallow: QUIZ_BIRD_IMAGE_DEFAULTS.barn_swallow,
+  quizBirdImage_bald_eagle: QUIZ_BIRD_IMAGE_DEFAULTS.bald_eagle,
+  quizBirdImage_peregrine_falcon: QUIZ_BIRD_IMAGE_DEFAULTS.peregrine_falcon,
+  quizBirdImage_hermit_thrush: QUIZ_BIRD_IMAGE_DEFAULTS.hermit_thrush,
+  quizBirdImage_snowy_owl: QUIZ_BIRD_IMAGE_DEFAULTS.snowy_owl,
 };
 
 let cachedConfig: RemoteConfigValues | null = null;
@@ -376,10 +390,15 @@ export const initializeRemoteConfig = async (
       discountPopupCooldownHours: DEFAULT_CONFIG.discountPopupCooldownHours,
       versionCheckCooldownHours: DEFAULT_CONFIG.versionCheckCooldownHours,
       versionCheckSessionInterval: DEFAULT_CONFIG.versionCheckSessionInterval,
+      latestAppVersion: DEFAULT_CONFIG.latestAppVersion,
+      minimumAppVersion: DEFAULT_CONFIG.minimumAppVersion,
       freeUserDailyScanLimit: DEFAULT_CONFIG.freeUserDailyScanLimit,
       freeUserDailyPhotoScanLimit: DEFAULT_CONFIG.freeUserDailyPhotoScanLimit,
       freeUserDailySoundScanLimit: DEFAULT_CONFIG.freeUserDailySoundScanLimit,
       freeUserStepByStepLimit: DEFAULT_CONFIG.freeUserStepByStepLimit,
+      freeCollectionLimit: DEFAULT_CONFIG.freeCollectionLimit,
+      freeSpecimenLimit: DEFAULT_CONFIG.freeSpecimenLimit,
+      freeSoundClipLimit: DEFAULT_CONFIG.freeSoundClipLimit,
       freeUserDailyFeedPostLimit: DEFAULT_CONFIG.freeUserDailyFeedPostLimit,
       darkModeEnabled: DEFAULT_CONFIG.darkModeEnabled,
       theme_default: DEFAULT_CONFIG.theme_default,
@@ -417,16 +436,16 @@ export const initializeRemoteConfig = async (
       mushroomOfTheDayPopupCooldownHours:
         DEFAULT_CONFIG.mushroomOfTheDayPopupCooldownHours,
       quizEnabled: DEFAULT_CONFIG.quizEnabled,
-      quizMushroomImage_porcini: DEFAULT_CONFIG.quizMushroomImage_porcini,
-      quizMushroomImage_reishi: DEFAULT_CONFIG.quizMushroomImage_reishi,
-      quizMushroomImage_oyster_mushroom:
-        DEFAULT_CONFIG.quizMushroomImage_oyster_mushroom,
-      quizMushroomImage_wild_enoki: DEFAULT_CONFIG.quizMushroomImage_wild_enoki,
-      quizMushroomImage_fly_agaric: DEFAULT_CONFIG.quizMushroomImage_fly_agaric,
-      quizMushroomImage_lions_mane: DEFAULT_CONFIG.quizMushroomImage_lions_mane,
-      quizMushroomImage_morel: DEFAULT_CONFIG.quizMushroomImage_morel,
-      quizMushroomImage_winter_chanterelle:
-        DEFAULT_CONFIG.quizMushroomImage_winter_chanterelle,
+      quizBirdImage_great_horned_owl:
+        DEFAULT_CONFIG.quizBirdImage_great_horned_owl,
+      quizBirdImage_barred_owl: DEFAULT_CONFIG.quizBirdImage_barred_owl,
+      quizBirdImage_american_robin: DEFAULT_CONFIG.quizBirdImage_american_robin,
+      quizBirdImage_barn_swallow: DEFAULT_CONFIG.quizBirdImage_barn_swallow,
+      quizBirdImage_bald_eagle: DEFAULT_CONFIG.quizBirdImage_bald_eagle,
+      quizBirdImage_peregrine_falcon:
+        DEFAULT_CONFIG.quizBirdImage_peregrine_falcon,
+      quizBirdImage_hermit_thrush: DEFAULT_CONFIG.quizBirdImage_hermit_thrush,
+      quizBirdImage_snowy_owl: DEFAULT_CONFIG.quizBirdImage_snowy_owl,
       androidPlayStoreUrl: DEFAULT_CONFIG.androidPlayStoreUrl,
       iosAppStoreUrl: DEFAULT_CONFIG.iosAppStoreUrl,
       privacyPolicyUrl: DEFAULT_CONFIG.privacyPolicyUrl,
@@ -701,6 +720,14 @@ const loadAndCacheConfig = async (): Promise<void> => {
         all.versionCheckSessionInterval,
         DEFAULT_CONFIG.versionCheckSessionInterval
       ),
+      latestAppVersion: getStringValue(
+        all.latestAppVersion,
+        DEFAULT_CONFIG.latestAppVersion
+      ),
+      minimumAppVersion: getStringValue(
+        all.minimumAppVersion,
+        DEFAULT_CONFIG.minimumAppVersion
+      ),
       freeUserDailyScanLimit: getNumberValue(
         all.freeUserDailyScanLimit,
         DEFAULT_CONFIG.freeUserDailyScanLimit
@@ -716,6 +743,18 @@ const loadAndCacheConfig = async (): Promise<void> => {
       freeUserStepByStepLimit: getNumberValue(
         all.freeUserStepByStepLimit,
         DEFAULT_CONFIG.freeUserStepByStepLimit
+      ),
+      freeCollectionLimit: getNumberValue(
+        all.freeCollectionLimit,
+        DEFAULT_CONFIG.freeCollectionLimit
+      ),
+      freeSpecimenLimit: getNumberValue(
+        all.freeSpecimenLimit,
+        DEFAULT_CONFIG.freeSpecimenLimit
+      ),
+      freeSoundClipLimit: getNumberValue(
+        all.freeSoundClipLimit,
+        DEFAULT_CONFIG.freeSoundClipLimit
       ),
       freeUserDailyFeedPostLimit: getNumberValue(
         all.freeUserDailyFeedPostLimit,
@@ -859,37 +898,37 @@ const loadAndCacheConfig = async (): Promise<void> => {
         DEFAULT_CONFIG.termsOfServiceUrl
       ),
       quizEnabled: getNumberValue(all.quizEnabled, DEFAULT_CONFIG.quizEnabled),
-      quizMushroomImage_porcini: getStringValue(
-        all.quizMushroomImage_porcini,
-        DEFAULT_CONFIG.quizMushroomImage_porcini
+      quizBirdImage_great_horned_owl: getStringValue(
+        all.quizBirdImage_great_horned_owl,
+        DEFAULT_CONFIG.quizBirdImage_great_horned_owl
       ),
-      quizMushroomImage_reishi: getStringValue(
-        all.quizMushroomImage_reishi,
-        DEFAULT_CONFIG.quizMushroomImage_reishi
+      quizBirdImage_barred_owl: getStringValue(
+        all.quizBirdImage_barred_owl,
+        DEFAULT_CONFIG.quizBirdImage_barred_owl
       ),
-      quizMushroomImage_oyster_mushroom: getStringValue(
-        all.quizMushroomImage_oyster_mushroom,
-        DEFAULT_CONFIG.quizMushroomImage_oyster_mushroom
+      quizBirdImage_american_robin: getStringValue(
+        all.quizBirdImage_american_robin,
+        DEFAULT_CONFIG.quizBirdImage_american_robin
       ),
-      quizMushroomImage_wild_enoki: getStringValue(
-        all.quizMushroomImage_wild_enoki,
-        DEFAULT_CONFIG.quizMushroomImage_wild_enoki
+      quizBirdImage_barn_swallow: getStringValue(
+        all.quizBirdImage_barn_swallow,
+        DEFAULT_CONFIG.quizBirdImage_barn_swallow
       ),
-      quizMushroomImage_fly_agaric: getStringValue(
-        all.quizMushroomImage_fly_agaric,
-        DEFAULT_CONFIG.quizMushroomImage_fly_agaric
+      quizBirdImage_bald_eagle: getStringValue(
+        all.quizBirdImage_bald_eagle,
+        DEFAULT_CONFIG.quizBirdImage_bald_eagle
       ),
-      quizMushroomImage_lions_mane: getStringValue(
-        all.quizMushroomImage_lions_mane,
-        DEFAULT_CONFIG.quizMushroomImage_lions_mane
+      quizBirdImage_peregrine_falcon: getStringValue(
+        all.quizBirdImage_peregrine_falcon,
+        DEFAULT_CONFIG.quizBirdImage_peregrine_falcon
       ),
-      quizMushroomImage_morel: getStringValue(
-        all.quizMushroomImage_morel,
-        DEFAULT_CONFIG.quizMushroomImage_morel
+      quizBirdImage_hermit_thrush: getStringValue(
+        all.quizBirdImage_hermit_thrush,
+        DEFAULT_CONFIG.quizBirdImage_hermit_thrush
       ),
-      quizMushroomImage_winter_chanterelle: getStringValue(
-        all.quizMushroomImage_winter_chanterelle,
-        DEFAULT_CONFIG.quizMushroomImage_winter_chanterelle
+      quizBirdImage_snowy_owl: getStringValue(
+        all.quizBirdImage_snowy_owl,
+        DEFAULT_CONFIG.quizBirdImage_snowy_owl
       ),
     };
 
@@ -902,7 +941,9 @@ const loadAndCacheConfig = async (): Promise<void> => {
       Date.now().toString()
     );
 
-    console.log("✅ Remote Config values loaded and cached");
+    if (__DEV__) {
+      console.log("✅ Remote Config values loaded and cached");
+    }
 
     // Re-apply theme A/B default when RC updates (no-op if user already chose)
     try {
@@ -914,7 +955,9 @@ const loadAndCacheConfig = async (): Promise<void> => {
       // Theme experiment module may be unavailable during early init
     }
   } catch (error) {
-    console.warn("Failed to load Remote Config values:", error);
+    if (__DEV__) {
+      console.warn("Failed to load Remote Config values:", error);
+    }
     // Fallback to defaults
     cachedConfig = { ...DEFAULT_CONFIG };
   }
@@ -981,7 +1024,9 @@ const getBooleanValue = (value: any, defaultValue: boolean): boolean => {
  */
 export const getRemoteConfig = (): RemoteConfigValues => {
   if (!isInitialized) {
-    console.warn("Remote Config not initialized, using defaults");
+    if (__DEV__) {
+      console.warn("Remote Config not initialized, using defaults");
+    }
     return { ...DEFAULT_CONFIG };
   }
 

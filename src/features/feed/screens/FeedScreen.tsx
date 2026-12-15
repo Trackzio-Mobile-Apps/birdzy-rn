@@ -103,6 +103,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [loading, setLoading] = useState(true);
   /** Pull-to-refresh: separate from initial load so Firestore listener re-fetch isn't required */
   const [refreshing, setRefreshing] = useState(false);
+  /** Bump to tear down / restart the posts Firestore subscription (KNOWN_GAPS A13). */
+  const [subscriptionEpoch, setSubscriptionEpoch] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showRulesSheet, setShowRulesSheet] = useState(false);
   const [_communityRulesAgreed, setCommunityRulesAgreed] = useState<
@@ -185,6 +187,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     const onFeedError = (err: Error) => {
       setPosts([]);
       setLoading(false);
+      setRefreshing(false);
       setError(err?.message || "Unable to load feed");
     };
 
@@ -206,15 +209,18 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       });
     }, LOAD_TIMEOUT_MS);
 
+    const onPosts = (fetchedPosts: Post[] | null | undefined) => {
+      clearTimeoutRef();
+      setPosts(fetchedPosts || []);
+      setLoading(false);
+      setRefreshing(false);
+      setError(null);
+    };
+
     if (activeTab === "all") {
       try {
         unsubscribe = feedService.subscribeToPosts(
-          (fetchedPosts) => {
-            clearTimeoutRef();
-            setPosts(fetchedPosts || []);
-            setLoading(false);
-            setError(null);
-          },
+          onPosts,
           user.id,
           onFeedError
         );
@@ -226,12 +232,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       try {
         unsubscribe = feedService.subscribeToUserPosts(
           user.id,
-          (fetchedPosts) => {
-            clearTimeoutRef();
-            setPosts(fetchedPosts || []);
-            setLoading(false);
-            setError(null);
-          },
+          onPosts,
           user.id,
           onFeedError
         );
@@ -252,7 +253,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         unsubscribe();
       }
     };
-  }, [activeTab, user?.id]);
+  }, [activeTab, user?.id, subscriptionEpoch]);
 
   const visiblePosts = useMemo(
     () =>
@@ -429,7 +430,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
-    // Real-time listener may not emit if data unchanged; always clear the spinner.
+    setSubscriptionEpoch((epoch) => epoch + 1);
+    // If the restarted listener is silent, still clear the spinner.
     setTimeout(() => setRefreshing(false), 900);
   }, []);
 

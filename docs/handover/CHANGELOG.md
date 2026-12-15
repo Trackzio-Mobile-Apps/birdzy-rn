@@ -1,5 +1,171 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Audit P14/P15 dead aliases + commented crop waveform
+
+- Removed unused deprecated exports: `MushroomDetailsScreen`, `MushroomDetailsScrollSections`, `HomeMushroomCornerSection` (no remaining callers).
+- Removed commented waveform/`waveformPeaksFromColumns` blocks in `RecordedSoundPreview` / `SoundRecordingCropContent`.
+- Docs: this entry. Validation: prior `tsc --noEmit` clean; aliases had zero importers. Owner unassigned.
+
+## 2026-12-15 — Remaining leftovers / Feed A13–A15 / version / restore CTAs
+
+- Feed: trailing Firestore snapshot coalesce; posts/user posts `.limit(40)`; comments `.limit(80)`; reply listeners only while a thread is expanded (`subscribeToCommentReplies` + PostDetails merge).
+- Restored Bird Details “Record this bird's call” CTA and Identification Disclaimer popup (no longer product-hold commented).
+- Version: RC `latestAppVersion` / `minimumAppVersion` drive soft/hard update; `VersionUpdateModal` opens store URL; `APP_STORE_ID` / `PLAY_STORE_ID` env feed `appStoreConstants` (listing id value still blank until App Store Connect).
+- Wishlist: pre-strip known Specimen rejects (`flightPattern` `Mixed`) before fallback POST; sanitizer test extended.
+- Nav: catalogue/explore/collection/camera navigate params prefer `birdId`; `birdSpecimen.service` bridge export.
+- Source: `feed.service.ts`, PostDetails/CommentItem, BirdDetail* / BirdDetailsScreen, `version.store.ts`, `appStoreConstants.ts`, RootNavigator, remoteConfig + template, specimenEnumSanitizer, archetype.service, navigate call sites.
+- Docs: FLOWS, KNOWN_GAPS, ENVIRONMENT, this entry. Validation: `tsc --noEmit` clean; sanitizer Jest. Device FPS / live RC deploy / store purchase not run. Owner unassigned for backend enum + real iOS listing id.
+
+## 2026-12-15 — Explore / audio list performance pass
+
+- Explore map: `useShallow` store select; `React.memo` map view so collapsed location typing does not rebuild Mapbox; stable `selectionOverlay` + horizontal `getItemLayout`.
+- Explore filter results + View all area: sound play/prefetch + photo prefetch + stable `renderItem` (parity with `ExploreResultList`); memo `ExploreAreaCard`.
+- Audio gallery: `prefetchMany` after load, `useCallback` play/render, shared `FLATLIST_CONFIG`, stable separator.
+- Bird sounds / collection details: memo row, stable `renderItem`, `FLATLIST_CONFIG`.
+- Wishlist / My Birds grids: shared `FLATLIST_CONFIG` windowing.
+- Source: ExploreMap/Filter/Area screens + AreaCard; AudioGalleryScreen; BirdSoundsScreen; BirdSoundRow; CollectionDetailsScreen; WishlistScreen; MyBirdsScreen.
+- Docs: this entry + `KNOWN_GAPS` audit snapshot. Validation: `tsc --noEmit` after edits. Device FPS not measured. Owner unassigned.
+
+## 2026-12-15 — Leftover cleanup + release-log noise / Mapbox typing
+
+- Removed dead Collection **Add New Mineral** modal (never opened; FAB uses Create Collection sheet). Deleted unused `_handleSave` / modal styles / Card+Modal imports.
+- Guarded leftover production `console.log`/`warn` on auth rehydrate/login/forgot-password, Remote Config load/get, Catalogue auth-wait, and notification navigation fallback — keeps release JS quieter (perf-adjacent).
+- Fixed Explore map SymbolLayer `textFont` readonly-tuple TypeScript error (`string[]` for Mapbox style props).
+- Follow-up from leftovers audit: CreatePost unused `Images` import; notification API interceptors no longer log tokens/bodies in release; Feed pull-to-refresh restarts the Firestore subscription (A13); removed mineral `RockOfDayBanner` + `mushrooms.store` re-export barrel; stripped Catalogue dead Explore-banner comment block; gated/deduped `[IAP-DEBUG]` `console.*` where `log.*` already exists.
+- **Still open after later same-day follow-up:** mushroom module/filename renames; backend `flightPattern` Mixed enum; real iOS listing id value; ESLint warning backlog; device Mapbox FPS / store purchase.
+- Source: also [CreatePostScreen.tsx](../../src/features/feed/screens/CreatePostScreen.tsx), [notification.api.ts](../../src/services/api/features/notification.api.ts), [FeedScreen.tsx](../../src/features/feed/screens/FeedScreen.tsx), [CatalogueScreen.tsx](../../src/features/catalogue/screens/CatalogueScreen.tsx), IAP service/hooks/utils, banners index.
+- Docs: this entry; [KNOWN_GAPS](KNOWN_GAPS.md).
+- Validation: `tsc --noEmit` clean. Device FPS/heap not measured. Owner unassigned.
+
+## 2026-12-15 — Empty collection Add a bird opens Choose a Method
+
+- Empty collection **Add a bird** used to jump straight into photo identify. It now opens the same **Choose a Method** sheet as the Identify tab (Sound / Photo / Step-by-step). Wishlist empty CTA still goes to Catalogue.
+- Source: [CollectionDetailsScreen.tsx](../../src/features/collection/screens/CollectionDetailsScreen.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: not device-tested. Owner unassigned.
+
+## 2026-12-15 — Explore View all + single-bird selection card
+
+- Expanded map multi-bird **Birds in This Area** header has **View all** (Figma `8717:61293`). Tapping it opens `ExploreArea` — searchable 2-column grid of the current map selection with the same card sound control as Explore Results (play/prefetch via `useCatalogueCardSound`). A **single** bird (lone selection or tapping one photo pin in a cluster) shows the Figma `8717:61771` floating card (photo, Spotted now, names, wishlist, close) with purple pin chrome and no section header; multi-bird keeps a horizontal `ExploreAreaCard` row.
+- Source: [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx), [ExploreAreaCard.tsx](../../src/features/explore/components/ExploreAreaCard.tsx), [ExploreAreaScreen.tsx](../../src/features/explore/screens/ExploreAreaScreen.tsx), [ExploreMapPin.tsx](../../src/features/explore/components/ExploreMapPin.tsx), [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreStack.tsx](../../src/navigation/ExploreStack.tsx), [types.ts](../../src/navigation/types.ts).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: explore map suites previously green; sound wiring matches Results. Device walkthrough not run. Owner unassigned.
+
+## 2026-12-15 — Enlarge Explore green cluster discs
+
+- Green activity discs looked too small on device. Shared ladder with Shroomzy/Plantzy raised to **36 → 48 → 60 → 72** (lone **36**); selected disc **72** px (keeps Figma purple fill/stroke). Zoom scaling unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md). Same sizes applied in Shroom-Ai and plant-app.
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Faster bird sound tap-to-play
+
+- Audit: first-tap lag was expected for remote bird sounds because `soundRecording.service` downloads the full file to cache before `startPlayer` (streaming remote URLs was removed for Android reliability). Switching clips also waited for stop, then download, serially.
+- Fix: shared in-flight download promises; public `prefetch` / `prefetchMany`; warm cache from Bird Details / Bird Sounds (`useBirdSoundDurations`) and Catalogue / Search visible cards; overlap cache resolve with releasing the previous player on `play`.
+- Source: [soundRecording.service.ts](../../src/services/audio/soundRecording.service.ts), [useBirdSoundDurations.ts](../../src/features/collection/hooks/useBirdSoundDurations.ts), [useCatalogueCardSound.ts](../../src/features/catalogue/hooks/useCatalogueCardSound.ts), Catalogue/Search screens. Test: [soundPlayback.test.ts](../../__tests__/collection/soundPlayback.test.ts).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: `npx jest __tests__/collection/soundPlayback.test.ts __tests__/catalogue/cardSoundPlayback.test.tsx --runInBand --no-coverage` passed (2 suites / 16 tests). `python3 docs/handover/check_docs.py` passed. Cold first tap on a never-prefetched URL can still wait on network download; device acceptance open. Owner unassigned.
+
+## 2026-12-15 — Comment out “Record this bird's call” CTA
+
+- Temporarily disabled the Bird Details “Record this bird's call” CTA (`BirdRecordSoundCta` / `BirdRecordSoundCtaNav`) everywhere it appeared, including identification / Possible Matches details. Sounds list and View all remain when recordings exist; the empty-state record card is commented out for easy restore.
+- Source: [BirdDetailsScrollSections.tsx](../../src/features/collection/components/BirdDetailsScrollSections.tsx), [BirdDetailSections.tsx](../../src/features/collection/components/BirdDetailSections.tsx), [collection.strings.ts](../../src/config/strings/collection.strings.ts).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: Source change only; device check not run. Owner unassigned.
+
+## 2026-12-15 — Comment out identification disclaimer popup
+
+- Temporarily disabled the Identification Disclaimer (`IdentificationWarningPopup`) that appeared when opening bird details from identification / Possible Matches. Imports, first-seen focus check, and popup render in `BirdDetailsScreen` are commented out so details open without that modal; the popup component and storage helpers remain for easy restore.
+- Source: [BirdDetailsScreen.tsx](../../src/features/collection/screens/BirdDetailsScreen.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: Source change only; device check not run. Owner unassigned.
+
+## 2026-12-15 — Sound no-match full screen; Try Again analyzes in place
+
+- Sound no-match now stays on the dedicated `SoundNoMatch` screen (Figma `8890:125343` location off / `8890:125344` location on) instead of a popup. **Try Again** no longer navigates to `DiagnosisLoading`; it re-runs sound identify on the same screen (analyzing spinner/copy), and another empty result remains on `SoundNoMatch`. Matches still open Possible Matches. Diagnosis/crop `"noBird"` paths always route to `SoundNoMatch` (or Sound Identify when there is no recording), never a blank/`noBird` popup state. Sample card light styling aligned to Figma surface-secondary / 8px padding / 100px spectrogram.
+- Source: [SoundNoMatchScreen.tsx](../../src/features/camera/screens/SoundNoMatchScreen.tsx), [DiagnosisLoadingScreen.tsx](../../src/features/camera/screens/DiagnosisLoadingScreen.tsx), [useSoundIdentificationFlow.ts](../../src/features/camera/hooks/useSoundIdentificationFlow.ts), [SoundSampleCard.tsx](../../src/features/camera/components/SoundSampleCard.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: No new TypeScript errors in the sound no-match files (`tsc` still reports unrelated Explore map `textFont` typing). `python3 docs/handover/check_docs.py` passed. Jest `__tests__/camera/classifySoundIdentifyError.test.ts` passed (1 suite / 3 tests). Device visual walkthrough not run; owner unassigned.
+
+## 2026-12-15 — Explore counts on every disc and photo pins on every selection
+
+- Unclustered green discs now show **1**; clustered discs keep abbreviated counts. Selecting any group shows the count on the disc and a photo pin for **every** species in that selection (not only single-species taps). Same behavior applied in Shroomzy and Plantzy.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Explore selected style, disc size, counts and selection pin
+
+- Selected area matches Figma: fill `rgba(114, 84, 129, 0.20)` (`#725481` @ 0.2), stroke `#785284` 1px (was solid fill). Selected disc fixed at shared **63.82** px (no longer grows with green cluster size). Green activity ladder synced at **24 → 32 → 40 → 52** (lone **24**). Cluster labels use `point_count_abbreviated` with overlap. Single-species taps (including Mapbox clusters that still have `point_count`) show the photo pin again.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md). Same disc/pin fixes applied in Shroomzy and Plantzy (Plantzy/Shroomzy keep their orange selection colors).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Explore discs enlarged and synced across three apps
+
+- Green activity and selected discs were still too small on device. Shared ladder with Shroomzy/Plantzy: lone point **36**, clusters **36 → 48 → 60 → 80**, selected disc **80** px. Zoom scaling unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Explore green activity discs to shared default size
+
+- Green map activity circles and the selected-area disc looked too small versus Plantzy/Shroomzy. Restored the shared selected-area radius of **63.82** px (Birdzy had used 42) and raised green designed sizes to a **24** px floor (historic fixed default) stepping to **36 / 48 / 63.82**, with lone points at **24**. Zoom scaling via `activityCircleRadius` is unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Fill Explore `GEOCODING_API_KEY` from sister apps
+
+- Device logs showed Mapbox reverse geocode failing (`Unable to search locations`) because Birdzy `.env` / `.env.dev` / `.env.prod` had an empty `GEOCODING_API_KEY` on every local Birdzy branch. Mapbox token was already present. Copied the shared geocode.maps.co key (and confirmed matching base URL) from Plantzy/Shroomzy local env into Birdzy’s three env files; re-ran `node scripts/switch-env.js dev`. No secret values recorded in docs.
+- Docs: [ENVIRONMENT](ENVIRONMENT.md).
+- Validation: env presence check only (`GEOCODING_API_KEY` PRESENT len=31 after switch). Native rebuild + device reverse-geocode not re-run here. Separate `POST …/explore-map-geojson` ~30s Network Error remains open (backend/auth path; not fixed by this env fill). Owner unassigned.
+
+## 2026-12-14 — Identification result screens product DOCX
+
+- Added [Identification-Result-Screens-Product.docx](../product/Identification-Result-Screens-Product.docx): product-level map of identify API fields to Top 5 Matches and Bird details sections (photo / sound / step-by-step differences). Linked from the handover index. No app behavior change. Device acceptance N/A.
+
+## 2026-12-14 — Sound card duration top-right (Figma 8890:175751)
+
+- Bird detail Sounds preview and the full **Bird Sounds** screen both use shared `BirdSoundRow`. Duration was stacking under the title because `titleRow` defaulted to column. Layout now matches Figma: play control left; title + optional “My Recording” badge; duration pinned top-right (`space-between` + `marginLeft: auto`); date/location meta on the second line.
+- Source: [BirdSoundRow.tsx](../../src/features/collection/components/BirdSoundRow.tsx), [BirdSoundsScreen.tsx](../../src/features/collection/screens/BirdSoundsScreen.tsx), [BirdDetailSections.tsx](../../src/features/collection/components/BirdDetailSections.tsx) (`BirdSoundsSection`). Test: [scalableContent.test.tsx](../../__tests__/responsive/scalableContent.test.tsx).
+- Docs: [DEVELOPMENT](DEVELOPMENT.md), [FLOWS](FLOWS.md).
+- Validation: `npx jest __tests__/responsive/scalableContent.test.tsx __tests__/post-auth-onboarding/planDisplay.test.ts --runInBand --no-coverage` passed (2 suites / 19 tests). `python3 docs/handover/check_docs.py` passed (14 pages / 385 local links). Device visual check not run. Owner unassigned.
+
+## 2026-12-14 — Paywall pack cards horizontal + trial/subscribe CTA copy
+
+- Restored subscription pack cards to a horizontal three-column row matching Figma 8229:5904 (`PostAuthHorizontalPlanCard` / `HORIZONTAL_PLAN_ROW_STYLE`). They had been stacked vertically. Selected pack keeps the gradient ring; unselected packs use the subtle purple border. Popular badge sits on the top edge again. Trial line remains bold `{N} days` + ` free trial` only when the store offer includes trial days.
+- CTA labels match Figma 8015:111514 / 8015:111604 via `getSubscriptionCtaLabel`: trial → `Get {N} Days Free Trial`; no trial on yearly/monthly → `Subscribe for {compact price}/year|month` without a duplicated period suffix.
+- Source: [PostAuthHorizontalPlanCard.tsx](../../src/features/post-auth-onboarding/components/PostAuthHorizontalPlanCard.tsx), [PostAuthPopularBadge.tsx](../../src/features/post-auth-onboarding/components/PostAuthPopularBadge.tsx), [planDisplay.ts](../../src/features/post-auth-onboarding/utils/planDisplay.ts).
+- Docs: [FLOWS](FLOWS.md), [PRODUCT](PRODUCT.md), [FEATURE_CATALOGUE](FEATURE_CATALOGUE.md).
+- Validation: `npx jest __tests__/post-auth-onboarding/planDisplay.test.ts --runInBand --no-coverage` passed (1 suite / 16 tests). `python3 docs/handover/check_docs.py` passed (14 pages / 377 local links). Device/store visual acceptance of the paywall not run. Owner unassigned.
+
+## 2026-12-14 — Explore search editor, area lookup, cluster counts and solid selection
+
+- The “Explore within 50 km…” / scope sentence is not rendered under the location card. That was already true in source; this pass confirms it and leaves it off.
+- Tapping the location search text keeps that place in the field and shows ✕. Further typing edits the text. ✕ still clears and dismisses. Forward and reverse geocoding include neighborhoods, localities, districts, streets and addresses, and reverse lookup keeps the finest area when a city is also returned.
+- Cluster counts on the card map and the expanded map use white text and a dark halo. The font stack is `DIN Offc Pro Medium` (streets-v11 / dark-v10 in this SDK); an earlier mid-pass used `DIN Pro Medium`, which Mapbox drops on these styles so counts never appeared. Selecting a cluster hides green points inside the disc (by leaf id and by distance) and fills the area with solid `#725481`. The count stays on that disc.
+- Source: [ExploreLocationSearchBar.tsx](../../src/features/explore/components/ExploreLocationSearchBar.tsx), [geocodingApi.ts](../../src/features/explore/utils/geocodingApi.ts), [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx).
+- Docs: [FLOWS](FLOWS.md), [API_AND_DATA](API_AND_DATA.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore --runInBand --no-coverage` passed (25 suites / 155 tests). `npx tsc --noEmit` passed. `python3 docs/handover/check_docs.py` passed (14 pages / 367 local links). Device map and search were not re-checked after the font fix. Owner unassigned.
+
+## 2026-12-11 — Explore cluster selection and counts on the prd branch
+
+- Ported the Explore cluster fixes from `codex/explore-near-optimization` onto `prd/free-limits-and-wizard-results`, keeping this branch's selected-area design (purple legend area; the selected group's sightings are removed from the source, as documented in [FLOWS](FLOWS.md)). A tap does not move the camera. Tapping the same cluster again clears it. Expanding while a cluster is still being read keeps the loading panel, and the panel sits above the map's loading cover. An expanded map that finishes idling is no longer left on the loader. Activity circles scale with zoom and keep a 3 dp minimum at wide zoom. Repeated sightings of one species draw as one point. Spotted Now draws only in-season birds once its list has fully loaded; incomplete lists keep every bird. While a group is selected the map layer is frozen, so zooming or panning does not change it.
+- Not carried over: the explore branch's version kept a selected group's sightings in the source. This branch keeps prd's removal behaviour. The requirement that the selected cluster stays stable in the clustered source is therefore still open on this branch and needs a product decision.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [activityCircleRadius.ts](../../src/features/explore/components/activityCircleRadius.ts), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx), [exploreGeoJSON.ts](../../src/features/explore/services/exploreGeoJSON.ts).
+- Validation: `npx jest __tests__/explore --runInBand --no-coverage` passed, 25 suites / 151 tests. `npx tsc --noEmit` reported no errors. No new test was added for this port. Device checks were not run. Owner unassigned.
+
+## 2026-12-10 — Requirements coverage note
+
+- Added [prd-coverage-2026-12-10.md](../prd-coverage-2026-12-10.md) and linked it from the handover index. It records which 10 December product requirements already matched the source, which free-plan and step-by-step result changes were made on this branch, and which requirements still differ. No app behavior changed in this note. Device acceptance remains open.
+
+## 2026-12-10 — Align free limits and step-by-step results with the product requirements
+
+- Free collection storage now stops at 50 birds, and Ask AI stops at 1 query per day. The plan comparison, upgrade copy, and FAQ described the older 100-bird and 5-message allowances, and identification was still labeled “2/day”. Those now match the live allowances: 30 photo, 10 sound, 10 step-by-step, 2 custom collections, 50 birds, 20 recordings, 1 Ask AI query, and 1 community post.
+- Step-by-step Possible Matches show five birds first, then five more at a time up to 25. See less removes the latest five. Sound results still show the full list.
+- Updated product and flow notes. Validation: `npx jest __tests__/identification/possibleMatchesFlows.test.tsx --runInBand` passed (1 suite / 10 tests). Device walkthrough was not run. Backend collection and chat quotas were not changed. Owner unassigned.
+
 ## 2026-12-10 — Finish the release card-sound path
 
 - Release still had two playback holes after the Nitro keep rules and the Android start-promise patch. A failed cache download handed `MediaPlayer` the original remote URL, which can sit in `prepare()` with the speaker left on. Cached files were also passed as raw paths; Android playback now uses a `file://` URI. `startPlayer` gives up after 12 seconds and stops the player. A failed download throws `SoundPlaybackError` so the card tries the next URL or shows Sound unavailable.
@@ -1191,3 +1357,13 @@ Finalization note (2026-12-07): no native app/build was run. Retained targeted 3
 Problem/change: testers had no way to retrieve the bird-sound WAV produced after recording. On Android debug builds (`__DEV__` only), when the crop step opens, the raw uncropped WAV is now also copied (fire-and-forget, never blocks identification) to `Download/Birdzy/` with an app-external fallback. Files are named `birdzy-recording-YYYYMMDD-HHMMSS.wav`. The upload path is unchanged; release builds and iOS are unaffected.
 
 Validation: `npx tsc --noEmit` passed. No device run, native build, or Android storage check was performed; the Android Downloads write may fall back to the app-external folder depending on OS version. Open, owner unassigned: confirm the Android path on a physical device.
+
+## 2026-12-15 — iOS local Xcode and index recovery
+
+- Confirmed only 5.6 GiB free and command-line developer selection pointed to CommandLineTools. Removed the affected Birdzy regenerable index cache (580 MiB); no gRPC source changes. Updated `scripts/with-brew-ruby.sh` to select installed Xcode when CLI tools are selected, preserving explicit overrides.
+- Validation: shell syntax check and wrapper `xcodebuild -version` passed (Xcode 27.2). Podfile.lock matches Pods/Manifest.lock. Diagnostic build stopped at user request; build/runtime acceptance remains unverified. See [Development](DEVELOPMENT.md).
+- Follow-up: owner unassigned; additional disk cleanup and next user-run iOS acceptance remain open.
+
+## 2026-12-15 — OTA planning documentation
+
+Found the two existing all-app OTA DOCX guides in the sibling KT docs folder and updated them in place. Added [Birdzy OTA plan](../OTA_UPDATES.md) and linked it from README/RELEASE/HANDOVER_60_DAYS. Source checks: package manifest, app registration, Babel/Metro and native bundle entry. Provider commands and current store-policy references were checked against official documentation. Validation: rendered/reviewed the two updated DOCX guides and checked local document links; no SDK install, app test/build, OTA publish, purchase or production configuration change. Provider selection, compatible native spike, owners and device acceptance remain open.

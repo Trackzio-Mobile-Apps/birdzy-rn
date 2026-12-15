@@ -54,7 +54,10 @@ import { useBackHandler } from "../../../utils/backHandler";
 import { analyticsService } from "../../../services/analytics/analytics.service";
 import { EVENTS } from "../../../services/analytics/analytics.events";
 import { AppCard } from "../../../components/shared";
-import { useCatalogueCardSound } from "../hooks/useCatalogueCardSound";
+import {
+  prefetchCatalogueCardSounds,
+  useCatalogueCardSound,
+} from "../hooks/useCatalogueCardSound";
 import { CARD_COLORS } from "../../../constants/colorConstants";
 import { useStrings } from "../../../hooks/useStrings";
 import { useToast } from "../../../hooks";
@@ -344,6 +347,7 @@ export const SearchScreen: React.FC = () => {
       searchResults.map((item) => item.imageUrls?.[0] ?? item.image?.uri),
       40
     );
+    prefetchCatalogueCardSounds(searchResults, 8);
   }, [searchResults]);
 
   const searchViewabilityConfig = useRef({
@@ -352,13 +356,14 @@ export const SearchScreen: React.FC = () => {
 
   const onSearchViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const visible = viewableItems.map(
+        (token) => token.item as CatalogueCardItem
+      );
       prefetchRemoteImages(
-        viewableItems.map((token) => {
-          const item = token.item as CatalogueCardItem;
-          return item.imageUrls?.[0] ?? item.image?.uri;
-        }),
+        visible.map((item) => item.imageUrls?.[0] ?? item.image?.uri),
         20
       );
+      prefetchCatalogueCardSounds(visible, 8);
     }
   ).current;
 
@@ -405,7 +410,7 @@ export const SearchScreen: React.FC = () => {
           enableImageCarousel={false}
           onPress={() =>
             navigation.navigate("BirdDetails", {
-              mushroomId: item.id,
+              birdId: item.id,
               source: "catalogue",
             })
           }

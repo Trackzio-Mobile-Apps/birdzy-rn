@@ -85,7 +85,7 @@ The follow-up audit keeps Birdzy's location-only list endpoint, selected-locatio
 
 Explore now tries a last-known device fix before a recent fix, uses Android's fused provider when available, and bounds native waits in JavaScript. Manual places are retained in memory for the account session and skip another permission/GPS gate on reentry. Beginning a typed search, covering the screen or changing sessions invalidates old GPS/refinement ownership. Explicit permission retry still requests access when possible; a blocked/failed lookup uses inline recovery rather than automatic blocking alerts.
 
-Typing survives blur, late place labels and presentation handoff; native select-all/autocorrect are disabled and suggestions belong to the current query. Filter-option responses cannot present a sheet over another screen. Results owns hardware back only while focused, closing its sheet before popping one level. The existing Results heading has no fixed count; search filters its loaded cards. Birdzy has no Mushroom-style View all screen in this implementation.
+Typing survives blur, late place labels and presentation handoff; native select-all/autocorrect are disabled and suggestions belong to the current query. Filter-option responses cannot present a sheet over another screen. Results owns hardware back only while focused, closing its sheet before popping one level. Results search filters loaded cards. Expanded map **View all** opens `ExploreArea` (searchable grid of the selection).
 
 Wishlist add reuses one specimen preflight while retaining Bird-specific archetype matching, identified-specimen protection and backend-conflict/specimen fallback. Cache location identity is independent of coordinate property order. Complete tab round trips already reuse fresh list/map snapshots and are now covered explicitly. Cluster labels use native collision placement; Bird's existing fixed marker radii remain unchanged.
 
@@ -95,13 +95,14 @@ See [dated audit](../../../docs/audits/explore-optimization-2026-11-27.md#2026-1
 
 Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
 
-Single sticky geographic selection, tap-again deselection and native cluster circles are implemented. As of 2026-12-10 a selected cluster removes its green sightings and shows the translucent purple area; Spotted Now / Year-round show that group. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
+Single sticky geographic selection, tap-again deselection and native cluster circles are implemented. As of 2026-12-14 a selected cluster removes green sightings inside the disc and shows the solid selected color, with the point count still drawn on it. Cluster count labels use `DIN Offc Pro Medium` for the SDK’s streets-v11 / dark-v10 styles. Spotted Now / Year-round show that group. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
 
 ## 2026-12-08 — Map UI polish
 
 - Header no longer shows the broken refresh “?” control.
-- Clusters show point counts and scale with zoom. A selected cluster removes its green sightings and shows the translucent purple area. Spotted Now and Year-round list that group until it is cleared.
+- Every green disc shows a count (abbreviated for clusters; 1 for a lone sighting) and scales with zoom. Green activity discs use a **36 → 48 → 60 → 72** px ladder (lone **36**); the selected disc is **72** px with Figma fill rgba(114,84,129,0.20) and stroke #785284. A selected group removes its green sightings, keeps the count, and shows a photo pin for each species. Spotted Now and Year-round list that group until it is cleared. Expanded selection: **View all** → `ExploreArea`; a lone selected bird uses the Figma floating card (`8717:61771`).
 - Selecting an area reverse-geocodes the center into the Current Location value.
 - Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
-- Search focus keeps the label and shows ✕; ✕ clears and dismisses.
+- Search focus keeps the label and shows ✕; ✕ clears and dismisses. Typing edits the label instead of replacing it on the first character.
 - Partial membership status line under the map is removed.
+- The radius sentence under the location card is not shown.

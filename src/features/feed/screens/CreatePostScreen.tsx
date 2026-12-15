@@ -57,7 +57,7 @@ import {
 } from "../../../services/analytics/analytics.service";
 import { useToast } from "../../../hooks/useToast";
 import { navigateToSubscriptionMain } from "../../../utils/navigation";
-import { Images, AskAiCameraIconSvg, UploadIconSvg } from "../../../assets";
+import { AskAiCameraIconSvg, UploadIconSvg } from "../../../assets";
 import {
   checkStoragePermission,
 } from "../../../services/permissions";

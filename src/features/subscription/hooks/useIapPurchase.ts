@@ -1564,12 +1564,14 @@ export function useIapPurchase(
   const handlePurchaseUpdate = useCallback(
     async (purchase: Purchase) => {
       const log = useAppLogsStore.getState();
-      console.log("[IAP-DEBUG] purchaseUpdatedListener fired", {
+      if (__DEV__) {
+        console.log("[IAP-DEBUG] purchaseUpdatedListener fired", {
         platform: Platform.OS,
         productId: purchase.productId,
         hasPurchaseToken: Boolean(purchase.purchaseToken),
         transactionDate: purchase.transactionDate,
-      });
+        });
+      }
 
       // ----- Android: unchanged (finish only after successful backend) -----
       if (Platform.OS === "android") {
@@ -1758,15 +1760,17 @@ export function useIapPurchase(
 
       // ----- iOS: listener → FIFO queue (serial processor; never drop transactions) -----
       const iosMeta = getIosPurchaseQueueMeta(purchase);
-      console.log("[IAP-DEBUG] iOS purchaseUpdatedListener → queue", {
+      if (__DEV__) {
+        console.log("[IAP-DEBUG] iOS purchaseUpdatedListener → queue", {
         productId: purchase.productId,
         transactionId: iosMeta.transactionId,
         pipelineDedupeKey: iosMeta.pipelineDedupeKey,
         hasPendingRef: !!pendingRef.current,
         pendingProductId: pendingRef.current?.productId ?? null,
         storeKitEnvironmentIOS: (purchase as { environmentIOS?: string | null })
-          .environmentIOS,
-      });
+        .environmentIOS,
+        });
+      }
       log.info("[IAP PaidPurchase] 00_ios: store purchase update (queued)", {
         productId: purchase.productId,
         transactionId: iosMeta.transactionId,
@@ -1809,15 +1813,17 @@ export function useIapPurchase(
   const handlePurchaseError = useCallback(
     (err: PurchaseError) => {
       const log = useAppLogsStore.getState();
-      console.error("[IAP-DEBUG] purchaseErrorListener fired", {
+      if (__DEV__) {
+        console.error("[IAP-DEBUG] purchaseErrorListener fired", {
         platform: Platform.OS,
         code: err?.code,
         message: err?.message,
         responseCode: (err as PurchaseError & { responseCode?: number })
-          ?.responseCode,
+        ?.responseCode,
         debugMessage: (err as PurchaseError & { debugMessage?: string })
-          ?.debugMessage,
-      });
+        ?.debugMessage,
+        });
+      }
       const pending = pendingRef.current;
       let deferPendingToIosPipeline = false;
       const code = String(err?.code ?? "");
@@ -2226,11 +2232,13 @@ export function useIapPurchase(
             return;
           }
           isPurchasingRef.current = true;
-          console.log("[IAP-DEBUG] purchasePlan start", {
+          if (__DEV__) {
+            console.log("[IAP-DEBUG] purchasePlan start", {
             planId,
             productId,
             platform: Platform.OS,
-          });
+            });
+          }
           useAppLogsStore
             .getState()
             .info("[Subscription] flow: purchasePlan start", { planId });
@@ -2268,12 +2276,14 @@ export function useIapPurchase(
           analyticsService.logEvent(EVENTS.subs_native);
           analyticsService.logEvent(EVENTS.subs_payment_initiated);
           requestPlanPurchase(planId).catch((err) => {
-            console.error("[IAP-DEBUG] requestPlanPurchase failed", {
+            if (__DEV__) {
+              console.error("[IAP-DEBUG] requestPlanPurchase failed", {
               planId,
               productId,
               error: err instanceof Error ? err.message : String(err),
               stack: err instanceof Error ? err.stack : undefined,
-            });
+              });
+            }
             useAppLogsStore
               .getState()
               .error("[Subscription] flow: requestPlanPurchase failed", {

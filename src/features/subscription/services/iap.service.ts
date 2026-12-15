@@ -411,29 +411,18 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
 
   if (Platform.OS === "android") {
     if (isLifetime) {
-      console.log("[IAP-DEBUG] Android lifetime purchase", { planId, productId });
       log.info("[IAP-DEBUG] Android lifetime purchase", { planId, productId });
       await requestPurchase({
         request: { google: { skus: [productId] } },
         type: "in-app",
       });
     } else {
-      console.log("[IAP-DEBUG] Android subscription purchase: fetching subs", {
-        planId,
-        productId,
-      });
       log.info("[IAP-DEBUG] Android subscription purchase: fetching subs", {
         planId,
         productId,
       });
       const subs = await fetchProducts({ skus: [productId], type: "subs" });
       const subsArr = Array.isArray(subs) ? subs : [];
-      console.log("[IAP-DEBUG] fetchProducts(subs) returned", {
-        productId,
-        count: subsArr.length,
-        ids: subsArr.map((s) => (s as { id?: string; type?: string }).id),
-        types: subsArr.map((s) => (s as { id?: string; type?: string }).type),
-      });
       log.info("[IAP-DEBUG] fetchProducts(subs) returned", {
         productId,
         count: subsArr.length,
@@ -443,24 +432,6 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
         (s) => s.type === "subs" && s.id === productId
       ) as ProductSubscription | undefined;
       const subRecord = sub as unknown as Record<string, unknown> | undefined;
-      console.log("[IAP-DEBUG] matched subscription product", {
-        productId,
-        found: Boolean(sub),
-        keys: subRecord ? Object.keys(subRecord) : [],
-        subscriptionOffersCount: Array.isArray(subRecord?.subscriptionOffers)
-          ? subRecord!.subscriptionOffers!.length
-          : 0,
-        subscriptionOfferDetailsAndroidCount: Array.isArray(
-          subRecord?.subscriptionOfferDetailsAndroid
-        )
-          ? subRecord!.subscriptionOfferDetailsAndroid!.length
-          : 0,
-        subscriptionOfferDetailsCount: Array.isArray(
-          subRecord?.subscriptionOfferDetails
-        )
-          ? subRecord!.subscriptionOfferDetails!.length
-          : 0,
-      });
       log.info("[IAP-DEBUG] matched subscription product", {
         productId,
         found: Boolean(sub),
@@ -488,14 +459,6 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
         ...userState,
       });
       logTrialEligibilityDebug(productId, eligibility);
-      console.log("[IAP-DEBUG] resolved Android offer token", {
-        productId,
-        hasOfferToken: Boolean(offerToken),
-        isTrial: selectedOffer?.isTrial ?? false,
-        trialDays: selectedOffer?.trialDays ?? 0,
-        basePlanId: selectedOffer?.basePlanId ?? null,
-        offerId: selectedOffer?.offerId ?? null,
-      });
       log.info("[IAP-DEBUG] resolved Android subscription offer", {
         productId,
         hasOfferToken: Boolean(offerToken),
@@ -507,27 +470,12 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
       if (!offerToken) {
         const errMsg =
           "Subscription offer not found. Ensure products are configured in Play Console.";
-        console.error("[IAP-DEBUG] Android subscription purchase aborted", {
-          productId,
-          reason: errMsg,
-          subSnapshot: subRecord
-            ? JSON.stringify(subRecord).slice(0, 2000)
-            : null,
-        });
         log.error("[IAP-DEBUG] Android subscription purchase aborted", {
           productId,
           reason: errMsg,
         });
         throw new Error(errMsg);
       }
-      console.log("[IAP-DEBUG] calling requestPurchase(subs)", {
-        productId,
-        basePlanId: selectedOffer?.basePlanId ?? null,
-        offerId: selectedOffer?.offerId ?? null,
-        isTrial: selectedOffer?.isTrial ?? false,
-        trialDays: selectedOffer?.trialDays ?? 0,
-        hasOfferToken: Boolean(offerToken),
-      });
       log.info("[IAP-DEBUG] calling requestPurchase(subs)", {
         productId,
         basePlanId: selectedOffer?.basePlanId ?? null,
@@ -545,17 +493,13 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
         },
         type: "subs",
       });
-      console.log("[IAP-DEBUG] requestPurchase(subs) invoked (awaiting listener)", {
+      if (__DEV__) {
+        console.log("[IAP-DEBUG] requestPurchase(subs) invoked (awaiting listener)", {
         productId,
-      });
+        });
+      }
     }
   } else {
-    console.log("[IAP-DEBUG] iOS purchase", {
-      planId,
-      productId,
-      isLifetime,
-      purchaseType: isLifetime ? "in-app" : "subs",
-    });
     log.info("[IAP-DEBUG] iOS purchase", {
       planId,
       productId,
@@ -573,10 +517,12 @@ export async function requestPlanPurchase(planId: PlanId): Promise<void> {
         type: "subs",
       });
     }
-    console.log("[IAP-DEBUG] requestPurchase(apple) invoked (awaiting listener)", {
+    if (__DEV__) {
+      console.log("[IAP-DEBUG] requestPurchase(apple) invoked (awaiting listener)", {
       productId,
       isLifetime,
-    });
+      });
+    }
   }
 }
 

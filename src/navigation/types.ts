@@ -465,6 +465,8 @@ export type ExploreStackParamList = {
     | undefined;
   /** Filtered nearby birds; filters and location come from the Explore store. */
   ExploreFilterResults: undefined;
+  /** Birds in a map selection (View all from expanded map). */
+  ExploreArea: { birdsLifeIds: string[] };
   BirdDetails: {
     birdId?: string;
     /** @deprecated Prefer birdId */ mushroomId?: string;

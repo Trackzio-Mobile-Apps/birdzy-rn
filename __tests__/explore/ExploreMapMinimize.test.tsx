@@ -154,16 +154,29 @@ test("cluster labels show point counts and circles keep their ground size", asyn
   await act(async () => {
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
   });
-  expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
-    textField: ["to-string", ["get", "point_count"]],
+  const symbols = renderer.root.findAllByType(SymbolLayer);
+  expect(
+    symbols.find((node) => node.props.id === "explore-counts")!.props.style
+  ).toMatchObject({
+    textField: ["get", "point_count_abbreviated"],
+    textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
+    textColor: "#FFFFFF",
     textAllowOverlap: true,
     textIgnorePlacement: true,
+  });
+  expect(
+    symbols.find((node) => node.props.id === "explore-point-counts")!.props
+      .style
+  ).toMatchObject({
+    textField: "1",
+    textColor: "#FFFFFF",
+    textAllowOverlap: true,
   });
   const circles = renderer.root.findAllByType(CircleLayer);
   expect(
     circles.find((node) => node.props.id === "explore-points")!.props.style
       .circleRadius
-  ).toEqual(activityCircleRadius(10));
+  ).toEqual(activityCircleRadius(36));
   await act(async () => renderer.unmount());
 });
 
@@ -247,10 +260,60 @@ test("a selected cluster drops its green sightings and draws only the purple are
   });
   expect(
     renderer.root.findByProps({ id: "explore-selection-line" }).props.style
-  ).toMatchObject({ lineColor: "#785284" });
+  ).toMatchObject({ lineColor: "#785284", lineWidth: 1 });
   await act(async () =>
     renderer.root.findByProps({ id: "explore-selection" }).props.onPress()
   );
   expect(source().props.shape).toBe(geoJSON);
+  await act(async () => renderer.unmount());
+});
+
+test("selection hides green points inside the area even when leaf ids do not match", async () => {
+  const near = {
+    type: "Feature",
+    id: "near",
+    geometry: { type: "Point", coordinates: [1, 2] },
+    properties: { birdsLifeId: "near-bird" },
+  };
+  const far = {
+    type: "Feature",
+    id: "far",
+    geometry: { type: "Point", coordinates: [10, 10] },
+    properties: { birdsLifeId: "far-bird" },
+  };
+  const geoJSON = { type: "FeatureCollection", features: [near, far] };
+  mockNativeLeaves.mockResolvedValue({
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [1, 2] },
+        properties: { birdsLifeId: "near-bird" },
+      },
+    ],
+  });
+  let renderer!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      <ExploreMapView center={[1, 2]} geoJSON={geoJSON as never} />
+    );
+  });
+  const source = () => renderer.root.findByProps({ id: "explore-sightings" });
+  await act(async () =>
+    source().props.onPress({
+      features: [
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [1, 2] },
+          properties: { point_count: 3, cluster_id: 9 },
+        },
+      ],
+    })
+  );
+  expect(source().props.shape.features).toEqual([far]);
+  expect(
+    renderer.root.findByProps({ id: "explore-selection-fill" }).props.style
+      .fillOpacity
+  ).toBe(0.2);
   await act(async () => renderer.unmount());
 });

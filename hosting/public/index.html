@@ -408,10 +408,14 @@
         var routeLabel = ROUTE_LABELS[route] || 'Home';
         var customUrl = SCHEME + '://' + route + query + hash;
 
-        var smartBanner = document.createElement('meta');
-        smartBanner.name = 'apple-itunes-app';
-        smartBanner.content = 'app-id=6758651735, app-argument=' + encodeURIComponent(customUrl);
-        document.head.appendChild(smartBanner);
+        // TODO: Birdzy App Store id — do not use Rockzy (6758651735); set APP_STORE_URL when available.
+        if (APP_STORE_URL) {
+          var smartBanner = document.createElement('meta');
+          smartBanner.name = 'apple-itunes-app';
+          smartBanner.content =
+            'app-argument=' + encodeURIComponent(customUrl);
+          document.head.appendChild(smartBanner);
+        }
 
         var pageTitle = document.getElementById('pageTitle');
         var pageLead = document.getElementById('pageLead');

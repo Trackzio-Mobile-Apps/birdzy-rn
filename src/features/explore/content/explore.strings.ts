@@ -83,6 +83,8 @@ export const EXPLORE_COPY = {
   loadSelection: "Load more results for selected group",
   loadSelectionText: "Load more results for this selection",
   results: "Results",
+  viewAll: "View all",
+  birdsInThisArea: "Birds in This Area",
   filters: "Filters",
   searchResults: "Search birds",
   removeFilter: (label: string) => `Remove filter ${label}`,

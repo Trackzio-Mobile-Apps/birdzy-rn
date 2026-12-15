@@ -12,6 +12,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
+  type ViewToken,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useIsFocused } from "@react-navigation/native";
@@ -40,6 +41,12 @@ import {
   filteredNearbyCards,
   withoutFilterValue,
 } from "../utils/filteredNearbyResults";
+import { prefetchExplorePhotos } from "../services/exploreImages";
+import {
+  prefetchCatalogueCardSounds,
+  useCatalogueCardSound,
+} from "../../catalogue/hooks/useCatalogueCardSound";
+import type { ExploreArchetypeCard } from "../services/explore.api.types";
 
 /**
  * Figma 8947:19104 (Catalogue/Results), adapted to birds: shown after filters
@@ -143,6 +150,53 @@ export const ExploreFilterResultsScreen: React.FC = () => {
     }
   }, [filterLoading, filterData]);
 
+  const { playingId, toggleSound } = useCatalogueCardSound();
+  const resultsRef = useRef(results);
+  resultsRef.current = results;
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const indexes = viewableItems.flatMap((token) =>
+        token.index == null ? [] : [token.index]
+      );
+      if (!indexes.length) return;
+      const nearbyCards = resultsRef.current.slice(
+        Math.min(...indexes),
+        Math.max(...indexes) + 3
+      );
+      prefetchExplorePhotos(
+        nearbyCards.map((card) => card.defaultImageUrl || card.imageUrls?.[0])
+      );
+      prefetchCatalogueCardSounds(nearbyCards, 8);
+    }
+  ).current;
+  const openBird = useCallback(
+    (id: string) => {
+      navigation.navigate("BirdDetails", {
+        birdId: id,
+        source: "explore",
+      });
+    },
+    [navigation]
+  );
+  const renderCard = useCallback(
+    ({ item, index }: { item: ExploreArchetypeCard; index: number }) => (
+      <>
+        <ExploreResultCard
+          item={item}
+          onPress={openBird}
+          soundPlaying={playingId === item.archetypeId}
+          onSoundPress={() =>
+            void toggleSound(item.archetypeId, item.soundUrls)
+          }
+        />
+        {index === results.length - 1 && results.length % 2 === 1 ? (
+          <View style={styles.cellFiller} />
+        ) : null}
+      </>
+    ),
+    [openBird, playingId, toggleSound, results.length]
+  );
+
   const header = (
     <View style={styles.listHeader}>
       {/* Figma: Title/20px/SemiBold, then chips 16 below, grid 16 below. */}
@@ -222,6 +276,8 @@ export const ExploreFilterResultsScreen: React.FC = () => {
       </View>
       <FlatList
         data={results}
+        extraData={playingId}
+        onViewableItemsChanged={onViewableItemsChanged}
         {...EXPLORE_LIST_WINDOW}
         keyExtractor={(item) => item.archetypeId}
         numColumns={2}
@@ -255,24 +311,7 @@ export const ExploreFilterResultsScreen: React.FC = () => {
             </Text>
           ) : null
         }
-        renderItem={({ item, index }) => (
-          <>
-            <ExploreResultCard
-              item={item}
-              onPress={(id) =>
-                navigation.navigate("BirdDetails", {
-                  birdId: id,
-                  mushroomId: id,
-                  source: "explore",
-                })
-              }
-            />
-            {/* Keep a lone last card at half width, as in the Figma grid. */}
-            {index === results.length - 1 && results.length % 2 === 1 && (
-              <View style={styles.cellFiller} />
-            )}
-          </>
-        )}
+        renderItem={renderCard}
       />
       {showFilters && filterData && (
         <FilterModal

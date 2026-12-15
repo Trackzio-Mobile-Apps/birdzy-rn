@@ -4,6 +4,7 @@ import {
   metresPerPixel,
   type ExploreSelectedArea,
 } from "../exploreArea";
+import { distanceKm } from "../services/exploreGeoJSON";
 import { activityCircleRadius } from "./activityCircleRadius";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
@@ -68,16 +69,18 @@ const POINT_FILTER = ["!", ["has", "point_count"]] as const;
 // Count still changes the designed size. Those sizes are the ground area at the
 // location zoom. Zooming out scales them down with the map, same as the purple
 // selected polygon; a fixed pixel radius used to cover the city.
+// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): larger green
+// activity discs for tap targets and count readability.
 const CLUSTER_RADIUS_AT_LOCATION_ZOOM = [
   "step",
   ["get", "point_count"],
-  16,
+  36,
   5,
-  24,
+  48,
   20,
-  32,
+  60,
   50,
-  40,
+  72,
 ] as const;
 const areaRadius = (designedPixels: number | readonly unknown[]) =>
   activityCircleRadius(designedPixels) as unknown as number;
@@ -88,16 +91,31 @@ const CLUSTER_CIRCLE = {
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
-const CLUSTER_TEXT = {
-  textField: ["to-string", ["get", "point_count"]] as unknown as string,
+// Prefer Mapbox's abbreviated count (same as Shroomzy/Plantzy). DIN Offc Pro is
+// present on streets-v11 / dark-v10; Arial Unicode is the fallback so labels are
+// not dropped when a style is missing the primary face.
+const COUNT_TEXT = {
+  // Mutable string[] — Mapbox SymbolLayerStyleProps rejects readonly tuples.
+  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"] as string[],
   textSize: 12,
-  textColor: EXPLORE_COLORS.sightingsFill,
+  textColor: "#FFFFFF",
+  textHaloColor: "#14532D",
+  textHaloWidth: 1.25,
   textAllowOverlap: true,
   textIgnorePlacement: true,
   textPadding: 2,
 };
+const CLUSTER_TEXT = {
+  ...COUNT_TEXT,
+  textField: ["get", "point_count_abbreviated"] as unknown as string,
+};
+/** Unclustered sightings still show "1" so every green disc has a count. */
+const POINT_COUNT_TEXT = {
+  ...COUNT_TEXT,
+  textField: "1",
+};
 const POINT_CIRCLE = {
-  circleRadius: areaRadius(10),
+  circleRadius: areaRadius(36),
   circleColor: EXPLORE_COLORS.sightingsFill,
   circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
@@ -105,10 +123,11 @@ const POINT_CIRCLE = {
 };
 /**
  * Selected-area highlight at the zoom of the tap, converted to metres once and
- * drawn as a polygon. The green sightings inside it are removed from the
- * source, so the area stays the legend purple and does not grow when zooming out.
+ * drawn as a polygon. Figma: fill rgba(114, 84, 129, 0.20), stroke #785284 1px.
+ * Shared with Shroomzy / Plantzy; sized with the green ladder (not inflated by
+ * cluster size beyond this fixed radius).
  */
-const SELECTED_AREA_RADIUS_PX = 42;
+const SELECTED_AREA_RADIUS_PX = 72;
 const SELECTED_FILL = {
   fillColor: EXPLORE_COLORS.selectedFill,
   fillOpacity: EXPLORE_COLORS.selectedOpacity,
@@ -136,6 +155,10 @@ export type ExploreMapViewProps = {
    * as a pin inside the selected area.
    */
   pinImages?: Record<string, string>;
+  /** BirdLife id of the focused species pin (purple chrome). */
+  focusedPinId?: string | null;
+  /** Tap a photo pin inside the selected area to focus that bird. */
+  onPinPress?: (birdsLifeId: string) => void;
   onSelectionChange?: (
     archetypeIds: string[] | null,
     area?: ExploreSelectedArea
@@ -168,6 +191,13 @@ export type ExploreMapViewProps = {
 const featureKey = (id: unknown): string | number | null =>
   typeof id === "string" || typeof id === "number" ? id : null;
 
+type SelectionDisc = {
+  polygon: Polygon;
+  center: [number, number];
+  radiusMetres: number;
+  count: number | null;
+};
+
 /** The drawn source omits a selected group's sightings; other clusters stay. */
 const ExploreActivitySource = React.memo(function ExploreActivitySource({
   geoJSON,
@@ -199,6 +229,11 @@ const ExploreActivitySource = React.memo(function ExploreActivitySource({
         style={CLUSTER_TEXT}
       />
       <CircleLayer id="explore-points" filter={POINT_FILTER} style={POINT_CIRCLE} />
+      <SymbolLayer
+        id="explore-point-counts"
+        filter={POINT_FILTER}
+        style={POINT_COUNT_TEXT}
+      />
     </ShapeSource>
   );
 });
@@ -210,6 +245,8 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   focusSignal = 0,
   geoJSON = EMPTY_EXPLORE_MAP,
   pinImages,
+  focusedPinId,
+  onPinPress,
   onSelectionChange,
   clearSelectionSignal,
   headerOverlay,
@@ -233,13 +270,12 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     MAPBOX_ACCESS_TOKEN ? "loading" : "error"
   );
-  const [highlight, setHighlight] = useState<Polygon | null>(null);
+  const [highlight, setHighlight] = useState<SelectionDisc | null>(null);
   const [pending, setPending] = useState(false);
   const [excluded, setExcluded] = useState<Set<string | number>>(new Set());
-  const [selectedPin, setSelectedPin] = useState<{
-    birdsLifeId: string;
-    coordinate: [number, number];
-  } | null>(null);
+  const [selectedPins, setSelectedPins] = useState<
+    Array<{ birdsLifeId: string; coordinate: [number, number] }>
+  >([]);
   const [panelHeight, setPanelHeight] = useState(0);
   const selectedKey = useRef<string | null>(null);
   const selectionGeneration = useRef(0);
@@ -251,7 +287,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     selectedKey.current = null;
     setPending(false);
     setHighlight(null);
-    setSelectedPin(null);
+    setSelectedPins([]);
     setExcluded(new Set());
     selectionCallback.current?.(null);
   }, []);
@@ -297,20 +333,23 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     return () => clearTimeout(timer);
   }, [status, instance, expanded]);
 
-  const shape = useMemo(
-    () =>
-      excluded.size
-        ? {
-            ...geoJSON,
-            features: geoJSON.features.filter((feature) => {
-              const id = featureKey(feature.id);
-              return id == null || !excluded.has(id);
-            }),
-          }
-        : geoJSON,
-    [geoJSON, excluded]
-  );
-  const pinUrl = selectedPin ? pinImages?.[selectedPin.birdsLifeId] : undefined;
+  const shape = useMemo(() => {
+    if (!excluded.size && !highlight) return geoJSON;
+    return {
+      ...geoJSON,
+      features: geoJSON.features.filter((feature) => {
+        const id = featureKey(feature.id);
+        if (id != null && excluded.has(id)) return false;
+        if (!highlight || feature.geometry?.type !== "Point") return true;
+        const [lng, lat] = feature.geometry.coordinates;
+        return (
+          distanceKm({ lat: highlight.center[1], lng: highlight.center[0] }, lng, lat) *
+            1000 >
+          highlight.radiusMetres
+        );
+      }),
+    };
+  }, [geoJSON, excluded, highlight]);
   const onActivityPress = useCallback(
     async (event: OnPressEvent) => {
       const feature = event.features[0];
@@ -336,13 +375,22 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       setPending(true);
       const ids = new Set<string>();
       const leafIds = new Set<string | number>();
+      const speciesCoords = new Map<string, [number, number]>();
       const collect = (leaf: Feature) => {
         const leafId = featureKey(leaf.id);
         if (leafId != null) leafIds.add(leafId);
-        if (leaf.geometry?.type === "Point")
-          coordinates.push(leaf.geometry.coordinates);
+        const coords =
+          leaf.geometry?.type === "Point" ? leaf.geometry.coordinates : null;
+        if (coords && coords.length >= 2) {
+          coordinates.push(coords);
+        }
         const id = leaf.properties?.birdsLifeId;
-        if (typeof id === "string" && id) ids.add(id);
+        if (typeof id === "string" && id) {
+          ids.add(id);
+          if (coords && coords.length >= 2 && !speciesCoords.has(id)) {
+            speciesCoords.set(id, [coords[0], coords[1]]);
+          }
+        }
       };
       try {
         if (typeof count === "number" && tappedSource) {
@@ -353,30 +401,48 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               Math.min(200, count - offset),
               offset
             )) as FeatureCollection;
-            if (
-              generation !== selectionGeneration.current ||
-              tappedSource !== source.current
-            )
-              return;
+            // Expanding remounts the native source; keep reading unless the selection changed.
+            if (generation !== selectionGeneration.current) return;
             page.features.forEach(collect);
             if (!page.features.length) break;
           }
         }
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
+        const speciesIds = [...ids];
+        // Fixed selected disc (shared 72); do not grow with the green cluster.
         const radiusMetres =
-          SELECTED_AREA_RADIUS_PX * metresPerPixel(latitude, savedCamera.current.zoomLevel);
+          SELECTED_AREA_RADIUS_PX *
+          metresPerPixel(latitude, savedCamera.current.zoomLevel);
         setPending(false);
-        setHighlight(circlePolygon(coordinate, radiusMetres));
+        // Count on every selection (unclustered sightings count as 1). Photo pin
+        // for every species in the selection — not only single-species taps.
+        setHighlight({
+          polygon: circlePolygon(coordinate, radiusMetres),
+          center: coordinate,
+          radiusMetres,
+          count: typeof count === "number" ? count : 1,
+        });
         setExcluded(leafIds);
-        const lone = typeof count === "number" ? undefined : [...ids][0];
-        setSelectedPin(lone ? { birdsLifeId: lone, coordinate } : null);
+        setSelectedPins(
+          speciesIds.map((birdsLifeId) => ({
+            birdsLifeId,
+            coordinate: speciesCoords.get(birdsLifeId) ?? coordinate,
+          }))
+        );
         selectionCallback.current?.(
-          ids.size ? [...ids] : null,
+          speciesIds.length ? speciesIds : null,
           areaForCoordinates(coordinates, coordinate)
         );
       } catch {
-        if (generation === selectionGeneration.current) clearSelection();
+        if (generation !== selectionGeneration.current) return;
+        // The tapped source was replaced (for example by expanding): drop only the pending key.
+        if (tappedSource !== source.current) {
+          selectedKey.current = null;
+          setPending(false);
+          return;
+        }
+        clearSelection();
       }
     },
     [clearSelection]
@@ -396,8 +462,11 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     };
   };
   const changePresentation = (value: boolean) => {
-    selectionGeneration.current++;
-    setPending(false);
+    // Expanding keeps an in-flight cluster read so its loading panel stays up.
+    if (!value) {
+      selectionGeneration.current++;
+      setPending(false);
+    }
     setInitialCamera(savedCamera.current);
     setStatus("loading");
     setExpanded(value);
@@ -429,6 +498,9 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           onMapIdle={(state) => {
             saveCamera(state);
             setZoom(state.properties.zoom);
+            // The expanded map can finish idling before the load callback fires.
+            if (expanded)
+              setStatus((current) => (current === "loading" ? "ready" : current));
           }}
         >
           <Camera
@@ -447,7 +519,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               id="explore-selection"
               shape={{
                 type: "Feature",
-                geometry: highlight,
+                geometry: highlight.polygon,
                 properties: {},
               }}
               onPress={() => clearSelection()}
@@ -462,15 +534,50 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               />
             </ShapeSource>
           )}
-          {highlight && selectedPin && (
+          {highlight?.count != null && (
             <MarkerView
-              coordinate={selectedPin.coordinate}
-              anchor={{ x: 0.5, y: 1 }}
+              coordinate={highlight.center}
+              anchor={{ x: 0.5, y: 0.5 }}
               allowOverlap
             >
-              <ExploreMapPin imageUrl={pinUrl} />
+              <View pointerEvents="none">
+                <Text
+                  allowFontScaling={false}
+                  style={styles.selectedCount}
+                >
+                  {highlight.count}
+                </Text>
+              </View>
             </MarkerView>
           )}
+          {highlight &&
+            selectedPins.map((pin) => (
+              <MarkerView
+                key={pin.birdsLifeId}
+                coordinate={pin.coordinate}
+                anchor={{ x: 0.5, y: 1 }}
+                allowOverlap
+              >
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Select bird on map"
+                  accessibilityState={{
+                    selected: focusedPinId === pin.birdsLifeId,
+                  }}
+                  activeOpacity={0.85}
+                  hitSlop={8}
+                  onPress={() => onPinPress?.(pin.birdsLifeId)}
+                >
+                  <ExploreMapPin
+                    imageUrl={pinImages?.[pin.birdsLifeId]}
+                    selected={
+                      focusedPinId === pin.birdsLifeId ||
+                      selectedPins.length === 1
+                    }
+                  />
+                </TouchableOpacity>
+              </MarkerView>
+            ))}
           {center && (
             <PointAnnotation
               id="explore-location"
@@ -484,22 +591,6 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       ) : null}
       {expanded && headerOverlay && (
         <View style={styles.expandedSearchOverlay}>{headerOverlay}</View>
-      )}
-      {expanded && (highlight || pending) && selectionOverlay && (
-        <View
-          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
-          style={[
-            styles.expandedSelectionOverlay,
-            { backgroundColor: theme.colors.surfacePrimary },
-          ]}
-        >
-          {typeof selectionOverlay === "function"
-            ? selectionOverlay({
-                collapse: () => changePresentation(false),
-                pending,
-              })
-            : selectionOverlay}
-        </View>
       )}
       {status !== "ready" && (
         <View
@@ -535,6 +626,21 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               </TouchableOpacity>
             </>
           )}
+        </View>
+      )}
+      {/* Rendered after the loading cover so the cluster panel stays above it while expanded. */}
+      {expanded && (highlight || pending) && selectionOverlay && (
+        <View
+          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
+          style={styles.expandedSelectionOverlay}
+          pointerEvents="box-none"
+        >
+          {typeof selectionOverlay === "function"
+            ? selectionOverlay({
+                collapse: () => changePresentation(false),
+                pending,
+              })
+            : selectionOverlay}
         </View>
       )}
       <View
@@ -696,9 +802,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingTop: 12,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
   },
   bottomControls: { position: "absolute", bottom: 7, right: 7, gap: 4 },
   button: {
@@ -708,6 +811,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  selectedCount: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+    textShadowColor: "#3F2A48",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 2,
   },
   header: {
     height: 48,

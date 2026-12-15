@@ -187,10 +187,27 @@ it("photo Top 5 shows five new cards and opens details with a light CameraStack 
     0
   );
 });
-it("wizard Possible Matches retains the full list and its actions", async () => {
+it("wizard Possible Matches shows five birds, then more, and keeps its actions", async () => {
   await mount({ fromStepByStep: true });
-  expect(tree.root.findByType(FlatList).props.data).toHaveLength(matches.length);
+  const list = () => tree.root.findByType(FlatList);
+  expect(list().props.data).toHaveLength(5);
   expect(tree.root.findAllByType(TopFiveMatchCard).length).toBeGreaterThan(0);
+  const more = () =>
+    tree.root.findAll(
+      (node) => node.props?.accessibilityLabel === "See more"
+    );
+  await act(async () => more()[0].props.onPress());
+  expect(list().props.data).toHaveLength(10);
+  await act(async () => more()[0].props.onPress());
+  expect(list().props.data).toHaveLength(15);
+  await act(async () => more()[0].props.onPress());
+  expect(list().props.data).toHaveLength(matches.length);
+  expect(more()).toHaveLength(0);
+  const less = tree.root.findAll(
+    (node) => node.props?.accessibilityLabel === "See less"
+  );
+  await act(async () => less[0].props.onPress());
+  expect(list().props.data).toHaveLength(matches.length - 5);
   const footer = tree.root.findByType("WizardAnswersFooter" as never);
   expect(footer.props.onReport).toEqual(expect.any(Function));
   expect(footer.props.onAddManually).toBeUndefined();

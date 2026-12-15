@@ -32,6 +32,9 @@ export function useBirdSoundDurations(urls: string[]): Record<string, number> {
       );
     });
 
+    // Warm remote files before the first tap so play is not blocked on download.
+    soundRecordingService.prefetchMany(unique, 4);
+
     let cancelled = false;
     void (async () => {
       for (const url of unique) {

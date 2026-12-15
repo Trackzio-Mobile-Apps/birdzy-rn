@@ -260,4 +260,3 @@ const styles = StyleSheet.create({
 });
 
 /** @deprecated Use HomeBirdCornerSection */
-export const HomeMushroomCornerSection = HomeBirdCornerSection;
