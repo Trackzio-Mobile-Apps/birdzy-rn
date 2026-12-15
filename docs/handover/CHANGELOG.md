@@ -1,5 +1,24 @@
 # Birdzy — handover change history
 
+## 2026-12-14 — Identification result screens product DOCX
+
+- Added [Identification-Result-Screens-Product.docx](../product/Identification-Result-Screens-Product.docx): product-level map of identify API fields to Top 5 Matches and Bird details sections (photo / sound / step-by-step differences). Linked from the handover index. No app behavior change. Device acceptance N/A.
+
+## 2026-12-14 — Sound card duration top-right (Figma 8890:175751)
+
+- Bird detail Sounds preview and the full **Bird Sounds** screen both use shared `BirdSoundRow`. Duration was stacking under the title because `titleRow` defaulted to column. Layout now matches Figma: play control left; title + optional “My Recording” badge; duration pinned top-right (`space-between` + `marginLeft: auto`); date/location meta on the second line.
+- Source: [BirdSoundRow.tsx](../../src/features/collection/components/BirdSoundRow.tsx), [BirdSoundsScreen.tsx](../../src/features/collection/screens/BirdSoundsScreen.tsx), [BirdDetailSections.tsx](../../src/features/collection/components/BirdDetailSections.tsx) (`BirdSoundsSection`). Test: [scalableContent.test.tsx](../../__tests__/responsive/scalableContent.test.tsx).
+- Docs: [DEVELOPMENT](DEVELOPMENT.md), [FLOWS](FLOWS.md).
+- Validation: `npx jest __tests__/responsive/scalableContent.test.tsx __tests__/post-auth-onboarding/planDisplay.test.ts --runInBand --no-coverage` passed (2 suites / 19 tests). `python3 docs/handover/check_docs.py` passed (14 pages / 385 local links). Device visual check not run. Owner unassigned.
+
+## 2026-12-14 — Paywall pack cards horizontal + trial/subscribe CTA copy
+
+- Restored subscription pack cards to a horizontal three-column row matching Figma 8229:5904 (`PostAuthHorizontalPlanCard` / `HORIZONTAL_PLAN_ROW_STYLE`). They had been stacked vertically. Selected pack keeps the gradient ring; unselected packs use the subtle purple border. Popular badge sits on the top edge again. Trial line remains bold `{N} days` + ` free trial` only when the store offer includes trial days.
+- CTA labels match Figma 8015:111514 / 8015:111604 via `getSubscriptionCtaLabel`: trial → `Get {N} Days Free Trial`; no trial on yearly/monthly → `Subscribe for {compact price}/year|month` without a duplicated period suffix.
+- Source: [PostAuthHorizontalPlanCard.tsx](../../src/features/post-auth-onboarding/components/PostAuthHorizontalPlanCard.tsx), [PostAuthPopularBadge.tsx](../../src/features/post-auth-onboarding/components/PostAuthPopularBadge.tsx), [planDisplay.ts](../../src/features/post-auth-onboarding/utils/planDisplay.ts).
+- Docs: [FLOWS](FLOWS.md), [PRODUCT](PRODUCT.md), [FEATURE_CATALOGUE](FEATURE_CATALOGUE.md).
+- Validation: `npx jest __tests__/post-auth-onboarding/planDisplay.test.ts --runInBand --no-coverage` passed (1 suite / 16 tests). `python3 docs/handover/check_docs.py` passed (14 pages / 377 local links). Device/store visual acceptance of the paywall not run. Owner unassigned.
+
 ## 2026-12-14 — Explore search editor, area lookup, cluster counts and solid selection
 
 - The “Explore within 50 km…” / scope sentence is not rendered under the location card. That was already true in source; this pass confirms it and leaves it off.
@@ -1217,3 +1236,13 @@ Finalization note (2026-12-07): no native app/build was run. Retained targeted 3
 Problem/change: testers had no way to retrieve the bird-sound WAV produced after recording. On Android debug builds (`__DEV__` only), when the crop step opens, the raw uncropped WAV is now also copied (fire-and-forget, never blocks identification) to `Download/Birdzy/` with an app-external fallback. Files are named `birdzy-recording-YYYYMMDD-HHMMSS.wav`. The upload path is unchanged; release builds and iOS are unaffected.
 
 Validation: `npx tsc --noEmit` passed. No device run, native build, or Android storage check was performed; the Android Downloads write may fall back to the app-external folder depending on OS version. Open, owner unassigned: confirm the Android path on a physical device.
+
+## 2026-12-15 — iOS local Xcode and index recovery
+
+- Confirmed only 5.6 GiB free and command-line developer selection pointed to CommandLineTools. Removed the affected Birdzy regenerable index cache (580 MiB); no gRPC source changes. Updated `scripts/with-brew-ruby.sh` to select installed Xcode when CLI tools are selected, preserving explicit overrides.
+- Validation: shell syntax check and wrapper `xcodebuild -version` passed (Xcode 27.2). Podfile.lock matches Pods/Manifest.lock. Diagnostic build stopped at user request; build/runtime acceptance remains unverified. See [Development](DEVELOPMENT.md).
+- Follow-up: owner unassigned; additional disk cleanup and next user-run iOS acceptance remain open.
+
+## 2026-12-15 — OTA planning documentation
+
+Found the two existing all-app OTA DOCX guides in the sibling KT docs folder and updated them in place. Added [Birdzy OTA plan](../OTA_UPDATES.md) and linked it from README/RELEASE/HANDOVER_60_DAYS. Source checks: package manifest, app registration, Babel/Metro and native bundle entry. Provider commands and current store-policy references were checked against official documentation. Validation: rendered/reviewed the two updated DOCX guides and checked local document links; no SDK install, app test/build, OTA publish, purchase or production configuration change. Provider selection, compatible native spike, owners and device acceptance remain open.

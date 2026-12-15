@@ -11,6 +11,7 @@ import {
 } from "../constants";
 import {
   compactPriceDecimals,
+  getHorizontalPlanPriceFontSize,
   getPlanCardPriceParts,
   normalizePriceAmount,
 } from "../utils/planDisplay";
@@ -41,7 +42,7 @@ const UNSELECTED_PACK_BLUR = 8;
 
 /** Shared row layout for subscription paywall + post-auth onboarding plan cards. */
 export const HORIZONTAL_PLAN_ROW_STYLE = {
-  flexDirection: "column" as const,
+  flexDirection: "row" as const,
   gap: POST_AUTH_LAYOUT.planGap,
   width: "100%" as const,
   alignItems: "stretch" as const,
@@ -71,7 +72,15 @@ export const PostAuthHorizontalPlanCard: React.FC<Props> = ({
     () => getPlanCardPriceParts(priceAmount, priceSuffix, duration),
     [priceAmount, priceSuffix, duration]
   );
-  const priceAmountFontSize = PRICE_AMOUNT_FONT_SIZE;
+  const priceAmountFontSize = getHorizontalPlanPriceFontSize(
+    `${priceParts.amount}${priceParts.suffix}`,
+    PRICE_AMOUNT_FONT_SIZE,
+    Platform.OS === "ios"
+      ? "ios"
+      : Platform.OS === "android"
+        ? "android"
+        : "default"
+  );
   const showTrial =
     duration?.toLowerCase() !== "lifetime" &&
     trialDays != null &&
@@ -85,6 +94,130 @@ export const PostAuthHorizontalPlanCard: React.FC<Props> = ({
       : null;
   }, [priceSecondaryLine]);
 
+  const cardBody = (
+    <View
+      style={[
+        styles.cardInner,
+        {
+          backgroundColor: selected
+            ? POST_AUTH_PACK_BORDER_GRADIENT.innerBackground
+            : "transparent",
+        },
+      ]}
+    >
+      {selected ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.selectedOverlay,
+            {
+              backgroundColor: colors.planCardBackgroundSelected,
+            },
+          ]}
+        />
+      ) : (
+        <View style={styles.blurClip} pointerEvents="none">
+          {Platform.OS === "ios" ? (
+            <BlurView
+              style={StyleSheet.absoluteFillObject}
+              blurType="light"
+              blurAmount={UNSELECTED_PACK_BLUR}
+              reducedTransparencyFallbackColor={colors.planCardBackground}
+            />
+          ) : null}
+          <View
+            style={[
+              StyleSheet.absoluteFillObject,
+              { backgroundColor: colors.planCardBackground },
+            ]}
+          />
+        </View>
+      )}
+      <Text
+        allowFontScaling={false}
+        style={[
+          styles.title,
+          styles.cardForeground,
+          { color: colors.textPrimary },
+        ]}
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+
+      <View style={[styles.priceDetails, styles.cardForeground]}>
+        <View style={styles.priceGroup}>
+          <View style={styles.priceRow}>
+            <Text
+              allowFontScaling={false}
+              style={[
+                styles.priceAmount,
+                {
+                  color: colors.textPrimary,
+                  fontSize: priceAmountFontSize,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {priceParts.amount}
+            </Text>
+            {priceParts.suffix ? (
+              <Text
+                allowFontScaling={false}
+                style={[styles.priceSuffix, { color: colors.textPrimary }]}
+                numberOfLines={1}
+              >
+                {priceParts.suffix}
+              </Text>
+            ) : null}
+          </View>
+
+          {normalizedPriceSecondaryLine ? (
+            <Text
+              allowFontScaling={false}
+              style={[
+                styles.billingNote,
+                styles.strikethrough,
+                { color: colors.textTertiary },
+              ]}
+              numberOfLines={1}
+            >
+              {normalizedPriceSecondaryLine}
+            </Text>
+          ) : null}
+
+          {billingNote ? (
+            <Text
+              allowFontScaling={false}
+              style={[styles.billingNote, { color: colors.textTertiary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {billingNote}
+            </Text>
+          ) : null}
+        </View>
+
+        {showTrial ? (
+          <Text
+            allowFontScaling={false}
+            style={[styles.trialLine, { color: colors.textPrimary }]}
+            numberOfLines={1}
+          >
+            <Text allowFontScaling={false} style={styles.trialBold}>
+              {trialDays} days
+            </Text>
+            <Text allowFontScaling={false} style={styles.trialRegular}>
+              {" "}
+              free trial
+            </Text>
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -94,7 +227,7 @@ export const PostAuthHorizontalPlanCard: React.FC<Props> = ({
         styles.cardOuter,
         {
           opacity: pressed ? 0.85 : 1,
-          zIndex: showPopular ? 3 : 1,
+          zIndex: showPopular || selected ? 3 : 1,
           shadowColor: selected
             ? "rgba(203, 75, 0, 0.08)"
             : UNSELECTED_PACK_SHADOW,
@@ -106,119 +239,33 @@ export const PostAuthHorizontalPlanCard: React.FC<Props> = ({
           <PostAuthPopularBadge colors={colors} />
         </View>
       ) : null}
-      <LinearGradient
-        colors={[...POST_AUTH_PACK_BORDER_GRADIENT.colors]}
-        locations={[...POST_AUTH_PACK_BORDER_GRADIENT.locations]}
-        useAngle
-        angle={POST_AUTH_PACK_BORDER_GRADIENT.angle}
-        style={styles.gradientBorder}
-      >
+      {selected ? (
+        <LinearGradient
+          colors={[...POST_AUTH_PACK_BORDER_GRADIENT.colors]}
+          locations={[...POST_AUTH_PACK_BORDER_GRADIENT.locations]}
+          useAngle
+          angle={POST_AUTH_PACK_BORDER_GRADIENT.angle}
+          style={styles.gradientBorder}
+        >
+          {cardBody}
+        </LinearGradient>
+      ) : (
         <View
           style={[
-            styles.cardInner,
-            {
-              backgroundColor: POST_AUTH_PACK_BORDER_GRADIENT.innerBackground,
-            },
+            styles.unselectedBorder,
+            { borderColor: colors.planBorderUnselected },
           ]}
         >
-          {selected ? (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.selectedOverlay,
-                {
-                  backgroundColor: colors.planCardBackgroundSelected,
-                },
-              ]}
-            />
-          ) : (
-            <View style={styles.blurClip} pointerEvents="none">
-              {Platform.OS === "ios" ? (
-                <BlurView
-                  style={StyleSheet.absoluteFillObject}
-                  blurType="light"
-                  blurAmount={UNSELECTED_PACK_BLUR}
-                  reducedTransparencyFallbackColor={colors.planCardBackground}
-                />
-              ) : null}
-              <View
-                style={[
-                  StyleSheet.absoluteFillObject,
-                  { backgroundColor: colors.planCardBackground },
-                ]}
-              />
-            </View>
-          )}
-          <Text
-            style={[
-              styles.title,
-              styles.cardForeground,
-              { color: colors.textPrimary },
-            ]}
-          >
-            {title}
-          </Text>
-
-          <View style={[styles.priceDetails, styles.cardForeground]}>
-            <View style={styles.priceGroup}>
-              <View style={styles.priceRow}>
-                <Text
-                  style={[
-                    styles.priceAmount,
-                    {
-                      color: colors.textPrimary,
-                      fontSize: priceAmountFontSize,
-                    },
-                  ]}
-                >
-                  {priceParts.amount}
-                </Text>
-                {priceParts.suffix ? (
-                  <Text
-                    style={[styles.priceSuffix, { color: colors.textPrimary }]}
-                  >
-                    {priceParts.suffix}
-                  </Text>
-                ) : null}
-              </View>
-
-              {normalizedPriceSecondaryLine ? (
-                <Text
-                  style={[
-                    styles.billingNote,
-                    styles.strikethrough,
-                    { color: colors.textTertiary },
-                  ]}
-                >
-                  {normalizedPriceSecondaryLine}
-                </Text>
-              ) : null}
-
-              {billingNote ? (
-                <Text
-                  style={[styles.billingNote, { color: colors.textTertiary }]}
-                >
-                  {billingNote}
-                </Text>
-              ) : null}
-            </View>
-
-            {showTrial ? (
-              <Text style={[styles.trialLine, { color: colors.textPrimary }]}>
-                <Text style={styles.trialBold}>{trialDays} days</Text>
-                <Text style={styles.trialRegular}> free trial</Text>
-              </Text>
-            ) : null}
-          </View>
+          {cardBody}
         </View>
-      </LinearGradient>
+      )}
     </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
   cardOuter: {
-    flexShrink: 0,
+    flex: 1,
     alignSelf: "stretch",
     borderRadius: CARD_RADIUS,
     minWidth: 0,
@@ -237,12 +284,20 @@ const styles = StyleSheet.create({
     padding: POST_AUTH_PACK_BORDER_GRADIENT.borderWidth,
     overflow: "hidden",
   },
+  unselectedBorder: {
+    flexGrow: 1,
+    alignSelf: "stretch",
+    width: "100%",
+    borderRadius: CARD_RADIUS,
+    borderWidth: POST_AUTH_PACK_BORDER_GRADIENT.borderWidth,
+    overflow: "hidden",
+  },
   cardInner: {
     alignSelf: "stretch",
     borderRadius: CARD_INNER_RADIUS,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    gap: 12,
+    gap: 16,
     minHeight: 104,
     overflow: "hidden",
   },
@@ -259,7 +314,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   popularBadgeWrap: {
-    marginBottom: 8,
+    position: "absolute",
+    top: -8,
+    left: 0,
+    right: 0,
     alignItems: "center",
     zIndex: 10,
     elevation: 10,
@@ -284,7 +342,7 @@ const styles = StyleSheet.create({
   },
   priceRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
