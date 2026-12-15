@@ -384,3 +384,8 @@ Automated validation for this update: 12 focused Jest suites / 75 tests passed; 
 Automated: crop host, geometry and request suites passed (25 tests). Check covers full-width sizing after measured stage layout and positive in-bounds native export coordinates. Targeted component ESLint completed with no errors (existing inline-style warnings).
 
 Device acceptance remains open: compare camera and gallery crop entry with Plantzy on a small iPhone, notched iPhone and landscape; use portrait and landscape photos; verify safe areas, pinch/pan, corner resize, Confirm, Retake and dismissal. Repeat Feed camera entry where available and smoke-check Android. No native build or device result is claimed.
+
+
+## 15 December 2026 — merged integration audit
+
+See [the integration audit](../audits/integration-audit-2026-12-15.md) for branch selection, backup stashes, reproducible checks and unresolved acceptance. Automated regression coverage now includes catalogue reset/out-of-order reads, independent wishlist rollback/duplicate requests, ordered AI allowance checks, and invalid/missing-destination version prompts. Native, store, live backend and physical-device acceptance remain open.

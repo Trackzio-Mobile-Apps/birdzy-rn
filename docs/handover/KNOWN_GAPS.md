@@ -173,11 +173,11 @@ Source-fixed in the follow-up (still need device confirmation):
 - A08: wizard analysis no longer substitutes `0,0` when location is missing.
 - A09: Back from wizard edit cancels edit and returns to existing results without re-analyzing.
 
-Still open P1:
+P1 source follow-up — 15 December 2026 (device acceptance open):
 
-- A01: catalogue/wishlist asynchronous writes can restore state after logout/reset; reset does not invalidate all request owners/generations.
-- A02: failed wishlist A restores a complete snapshot and can erase successful wishlist B.
-- A07: parallel AI sends race the daily allowance and share one typing flag; queue/reservation ownership is missing.
+- A01: reset now invalidates catalogue list/search/detail, collection mutation and wishlist request ownership; old responses/errors cannot restore a cleared session. New search and cache/clear transitions invalidate previous list reads. Regression tests cover reset and out-of-order responses.
+- A02: wishlist failure rolls back only the affected bird in current state, preserving successful operations on other birds. Duplicate requests for the same bird are blocked while pending; explicit external add/remove supersedes older rollback ownership.
+- A07: initial, text/suggestion and image sends share a screen-local serial queue, including allowance checks and usage writes. Failed tasks release the next task. This is not server-authoritative quota enforcement or a cross-device reservation. Device/navigation acceptance remains open.
 
 Still open P2 functional/data:
 

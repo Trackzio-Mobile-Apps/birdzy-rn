@@ -353,3 +353,14 @@ Implementation and focused automated crop regression checks completed. Incoming 
 - [ ] Record publisher/signing access and purchase/recording interruption safeguards.
 
 All items remain open; no OTA implementation or device acceptance is claimed.
+
+
+## 15 December 2026 — integration sync and Birdzy audit follow-up
+
+- [x] Fetched configured remotes for all five nature apps, selected latest integration branches from remote history, and pulled with fast-forward-only updates. Plantzy/Shroomzy local Explore edits were reapplied without conflict; named backup stashes retained.
+- [x] Integrated Birdzy personal-mirror commit `ef4c88d` into `prd/free-limits-and-wizard-results` by explicit user instruction; merge `f1c2b98`. Audit changes remain local/unpublished.
+- [x] Implemented catalogue request ownership/per-bird wishlist rollback, ordered Ask AI sends, robust version configuration handling, typed Mapbox count styling and updated test fixtures for the current UI/native boundaries. Actual checks are recorded in the linked audit.
+- [ ] Mobile/QA owners unassigned: accept logout during requests, concurrent wishlist operations, queued AI sends/quota, store-link failures and map labels on current iOS/Android builds.
+- [ ] Backend/product/design/release owners unassigned: remaining audio-only save, physical sound trimming, atomic clip edits/deletion, backend incidents, deferred results designs and native/store performance acceptance remain open. No access or release approval is inferred.
+
+See [the integration and audit report](../audits/integration-audit-2026-12-15.md).

@@ -75,6 +75,7 @@ afterEach(async () => {
 });
 it("retains distinct photo-removal, retake and identification actions", async () => {
   const onRemove = jest.fn(),
+    onRetake = jest.fn(),
     onAddAnother = jest.fn(),
     onIdentify = jest.fn(),
     onBack = jest.fn();
@@ -82,7 +83,7 @@ it("retains distinct photo-removal, retake and identification actions", async ()
     tree = create(
       <CapturePhotoReview
         images={images}
-        {...{ onRemove, onAddAnother, onIdentify, onBack }}
+        {...{ onRemove, onRetake, onAddAnother, onIdentify, onBack }}
       />
     );
   });
@@ -102,7 +103,7 @@ it("retains distinct photo-removal, retake and identification actions", async ()
   expect(onRemove).toHaveBeenCalledWith(1);
   await act(async () =>
     tree.root
-      .findByProps({ accessibilityLabel: "Add Another Photo" })
+      .findByProps({ accessibilityLabel: "Retake photos" })
       .props.onPress()
   );
   await act(async () =>
@@ -110,7 +111,8 @@ it("retains distinct photo-removal, retake and identification actions", async ()
       .findByProps({ accessibilityLabel: "Identify Bird" })
       .props.onPress()
   );
-  expect(onAddAnother).toHaveBeenCalledTimes(1);
+  expect(onRetake).toHaveBeenCalledTimes(1);
+  expect(onAddAnother).not.toHaveBeenCalled();
   expect(onIdentify).toHaveBeenCalledTimes(1);
 });
 it.each([false, true])(
@@ -160,7 +162,7 @@ it("disables photo mutation and identification while submission is busy", async 
       .disabled
   ).toBe(true);
   expect(
-    tree.root.findByProps({ accessibilityLabel: "Add Another Photo" }).props
+    tree.root.findByProps({ accessibilityLabel: "Retake photos" }).props
       .disabled
   ).toBe(true);
   expect(

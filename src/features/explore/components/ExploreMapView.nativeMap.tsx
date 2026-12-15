@@ -9,7 +9,13 @@ import { activityCircleRadius } from "./activityCircleRadius";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import { ExploreMapPin } from "./ExploreMapPin";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -94,9 +100,10 @@ const CLUSTER_CIRCLE = {
 // Prefer Mapbox's abbreviated count (same as Shroomzy/Plantzy). DIN Offc Pro is
 // present on streets-v11 / dark-v10; Arial Unicode is the fallback so labels are
 // not dropped when a style is missing the primary face.
-const COUNT_TEXT = {
-  // Mutable string[] — Mapbox SymbolLayerStyleProps rejects readonly tuples.
-  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"] as string[],
+const COUNT_TEXT: NonNullable<
+  React.ComponentProps<typeof SymbolLayer>["style"]
+> = {
+  textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
   textSize: 12,
   textColor: "#FFFFFF",
   textHaloColor: "#14532D",
@@ -228,7 +235,11 @@ const ExploreActivitySource = React.memo(function ExploreActivitySource({
         filter={CLUSTER_FILTER}
         style={CLUSTER_TEXT}
       />
-      <CircleLayer id="explore-points" filter={POINT_FILTER} style={POINT_CIRCLE} />
+      <CircleLayer
+        id="explore-points"
+        filter={POINT_FILTER}
+        style={POINT_CIRCLE}
+      />
       <SymbolLayer
         id="explore-point-counts"
         filter={POINT_FILTER}
@@ -343,7 +354,11 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         if (!highlight || feature.geometry?.type !== "Point") return true;
         const [lng, lat] = feature.geometry.coordinates;
         return (
-          distanceKm({ lat: highlight.center[1], lng: highlight.center[0] }, lng, lat) *
+          distanceKm(
+            { lat: highlight.center[1], lng: highlight.center[0] },
+            lng,
+            lat
+          ) *
             1000 >
           highlight.radiusMetres
         );
@@ -500,7 +515,9 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
             setZoom(state.properties.zoom);
             // The expanded map can finish idling before the load callback fires.
             if (expanded)
-              setStatus((current) => (current === "loading" ? "ready" : current));
+              setStatus((current) =>
+                current === "loading" ? "ready" : current
+              );
           }}
         >
           <Camera
@@ -541,10 +558,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               allowOverlap
             >
               <View pointerEvents="none">
-                <Text
-                  allowFontScaling={false}
-                  style={styles.selectedCount}
-                >
+                <Text allowFontScaling={false} style={styles.selectedCount}>
                   {highlight.count}
                 </Text>
               </View>

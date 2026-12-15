@@ -78,7 +78,7 @@ Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants
 
 ### Remote Config — `latestAppVersion` / `minimumAppVersion`
 
-Optional dotted version strings. When set, `version.store` `checkVersion` compares against the installed native version and can show the force/soft update modal. Empty defaults mean no update prompt. Template: `remoteconfig.template.json` (not deployed by this change).
+Optional dotted numeric version strings (one to four components; malformed values are ignored). A usable platform store URL is required before a prompt is enabled. Minimum-only or minimum-above-latest settings display the minimum required version. When set, `version.store` `checkVersion` compares against the installed native version and can show the force/soft update modal. Empty defaults mean no update prompt. Template: `remoteconfig.template.json` (not deployed by this change).
 
 ### `BIRDS_API_BASE_URL`
 

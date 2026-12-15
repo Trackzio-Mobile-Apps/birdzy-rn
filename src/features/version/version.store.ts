@@ -32,7 +32,7 @@ interface VersionState {
   reset: () => void;
 }
 
-/** Compare dotted numeric versions (1.2.10 > 1.2.9). Non-numeric segments treated as 0. */
+/** Compare dotted numeric store versions (1.2.10 > 1.2.9). */
 export function compareAppVersions(a: string, b: string): number {
   const parse = (v: string) =>
     v
@@ -53,21 +53,25 @@ export function compareAppVersions(a: string, b: string): number {
   return 0;
 }
 
+function configuredVersion(value: unknown): string {
+  const version = typeof value === "string" ? value.trim() : "";
+  return /^\d+(?:\.\d+){0,3}$/.test(version) ? version : "";
+}
+
 function readRemoteVersionConfig(): {
   latestAppVersion: string;
   minimumAppVersion: string;
 } {
   try {
-    const {
-      getRemoteConfigValue,
-    } = require("../../services/remoteConfig/remoteConfig.service") as typeof import("../../services/remoteConfig/remoteConfig.service");
+    const { getRemoteConfigValue } =
+      require("../../services/remoteConfig/remoteConfig.service") as typeof import("../../services/remoteConfig/remoteConfig.service");
     return {
-      latestAppVersion: String(
-        getRemoteConfigValue("latestAppVersion") ?? ""
-      ).trim(),
-      minimumAppVersion: String(
-        getRemoteConfigValue("minimumAppVersion") ?? ""
-      ).trim(),
+      latestAppVersion: configuredVersion(
+        getRemoteConfigValue("latestAppVersion")
+      ),
+      minimumAppVersion: configuredVersion(
+        getRemoteConfigValue("minimumAppVersion")
+      ),
     };
   } catch {
     return { latestAppVersion: "", minimumAppVersion: "" };
@@ -88,17 +92,24 @@ export const useVersionStore = create<VersionState>((set) => ({
       const updateUrl = getAppStoreUrl() || undefined;
 
       const isUpdateRequired =
+        !!updateUrl &&
         !!minimumAppVersion &&
         compareAppVersions(currentVersion, minimumAppVersion) < 0;
 
       const isUpdateAvailable =
         isUpdateRequired ||
-        (!!latestAppVersion &&
+        (!!updateUrl &&
+          !!latestAppVersion &&
           compareAppVersions(currentVersion, latestAppVersion) < 0);
 
       const versionInfo: VersionInfo = {
         currentVersion,
-        latestVersion: latestAppVersion || currentVersion,
+        latestVersion:
+          isUpdateRequired &&
+          (!latestAppVersion ||
+            compareAppVersions(minimumAppVersion, latestAppVersion) > 0)
+            ? minimumAppVersion
+            : latestAppVersion || currentVersion,
         isUpdateRequired,
         isUpdateAvailable,
         updateUrl,
