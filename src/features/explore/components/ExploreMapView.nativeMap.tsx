@@ -69,19 +69,18 @@ const POINT_FILTER = ["!", ["has", "point_count"]] as const;
 // Count still changes the designed size. Those sizes are the ground area at the
 // location zoom. Zooming out scales them down with the map, same as the purple
 // selected polygon; a fixed pixel radius used to cover the city.
-// Green activity discs: shared Explore default ladder sized to the historic
-// 24 px floor (old fixed size across clusters) up to the 63.82 px disc used by
-// Plantzy / Shroomzy for the selected area. Birdzy had used 10–40 / selected 42.
+// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): larger than the old
+// 10–40 / 63.82 ladder so green activity stays readable on phone screens.
 const CLUSTER_RADIUS_AT_LOCATION_ZOOM = [
   "step",
   ["get", "point_count"],
-  24,
-  5,
   36,
-  20,
+  5,
   48,
+  20,
+  60,
   50,
-  63.82,
+  80,
 ] as const;
 const areaRadius = (designedPixels: number | readonly unknown[]) =>
   activityCircleRadius(designedPixels) as unknown as number;
@@ -108,7 +107,7 @@ const CLUSTER_TEXT = {
   textPadding: 2,
 };
 const POINT_CIRCLE = {
-  circleRadius: areaRadius(24),
+  circleRadius: areaRadius(36),
   circleColor: EXPLORE_COLORS.sightingsFill,
   circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
@@ -118,9 +117,9 @@ const POINT_CIRCLE = {
  * Selected-area highlight at the zoom of the tap, converted to metres once and
  * drawn as a polygon. Sightings inside it are removed from the green source,
  * and the fill is the solid selected color so green cannot show through.
- * 63.82 matches Plantzy / Shroomzy (Birdzy had temporarily used 42).
+ * Shared with Shroomzy / Plantzy (80 px).
  */
-const SELECTED_AREA_RADIUS_PX = 63.82;
+const SELECTED_AREA_RADIUS_PX = 80;
 const SELECTED_FILL = {
   fillColor: EXPLORE_COLORS.selectedFill,
   fillOpacity: 1,
@@ -182,11 +181,11 @@ const featureKey = (id: unknown): string | number | null =>
 
 /** Screen size of a cluster disc at the location zoom, matching CLUSTER_RADIUS_AT_LOCATION_ZOOM. */
 function clusterPixels(count: number | undefined): number {
-  if (typeof count !== "number") return 24;
-  if (count >= 50) return 63.82;
-  if (count >= 20) return 48;
-  if (count >= 5) return 36;
-  return 24;
+  if (typeof count !== "number") return 36;
+  if (count >= 50) return 80;
+  if (count >= 20) return 60;
+  if (count >= 5) return 48;
+  return 36;
 }
 
 type SelectionDisc = {

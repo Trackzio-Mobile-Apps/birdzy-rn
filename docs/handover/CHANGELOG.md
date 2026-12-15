@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Explore discs enlarged and synced across three apps
+
+- Green activity and selected discs were still too small on device. Shared ladder with Shroomzy/Plantzy: lone point **36**, clusters **36 → 48 → 60 → 80**, selected disc **80** px. Zoom scaling unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
 ## 2026-12-15 — Explore green activity discs to shared default size
 
 - Green map activity circles and the selected-area disc looked too small versus Plantzy/Shroomzy. Restored the shared selected-area radius of **63.82** px (Birdzy had used 42) and raised green designed sizes to a **24** px floor (historic fixed default) stepping to **36 / 48 / 63.82**, with lone points at **24**. Zoom scaling via `activityCircleRadius` is unchanged.
