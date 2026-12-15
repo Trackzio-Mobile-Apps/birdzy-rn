@@ -80,7 +80,7 @@ import type { Collection } from "../../services/api/features/core.api.types";
 import {
   ADD_TO_COLLECTION_IDS,
   COLLECTION_LIMITS,
-  FREE_SPECIMEN_LIMIT,
+  getFreeSpecimenLimit,
   PAGINATION,
   isUserCreatedCollectionName,
 } from "../../constants/appConstants";
@@ -1597,7 +1597,7 @@ function AddToCollectionContent({
   const [totalSpecimenCount, setTotalSpecimenCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const atFreeSpecimenCap =
-    !isPremium && totalSpecimenCount >= FREE_SPECIMEN_LIMIT;
+    !isPremium && totalSpecimenCount >= getFreeSpecimenLimit();
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedCollectionId ?? null
   );

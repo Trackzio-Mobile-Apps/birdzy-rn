@@ -84,3 +84,7 @@ python3 scripts/check_android_audio_apk.py android/app/build/outputs/apk/dev/rel
 ```
 
 The check inspects DEX class definitions and the arm64 library in the final APK; it fails if R8 removes the implementation, even when source ProGuard rules look correct. The old local APK failed this check (native library present, implementation absent).
+
+## OTA update lane — 15 December 2026
+
+[OTA adoption and operations plan](../OTA_UPDATES.md). OTA is not installed or activated in this checkout by this documentation change. Before a first OTA release, ship and validate a native OTA-enabled binary, bind its app/platform/channel/runtime/environment, and complete signed-release offline/apply/rollback and critical-flow acceptance. Native audio/JNI/R8 fixes still require a binary. The shared developer guide contains proposed provider commands; none were executed here.

@@ -73,14 +73,20 @@ export function BirdSoundRow({
       </View>
 
       <View style={styles.content}>
+        {/* Figma 8890:175751 — title + badge left, duration top-right */}
         <View style={styles.titleRow}>
           <View style={styles.titleGroup}>
-            <Text style={[styles.title, { color: textPrimary }]}>
+            <Text
+              style={[styles.title, { color: textPrimary }]}
+              numberOfLines={1}
+            >
               {item.title}
             </Text>
             {item.isUserRecording ? (
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{strings.myRecording}</Text>
+                <Text style={styles.badgeText} numberOfLines={1}>
+                  {strings.myRecording}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -95,7 +101,10 @@ export function BirdSoundRow({
           ) : null}
         </View>
         {item.metaLine ? (
-          <Text style={[styles.meta, { color: textSecondary }]}>
+          <Text
+            style={[styles.meta, { color: textSecondary }]}
+            numberOfLines={1}
+          >
             {item.metaLine}
           </Text>
         ) : null}
@@ -144,15 +153,22 @@ const styles = StyleSheet.create({
     gap: spacing[1],
   },
   titleRow: {
-    gap: spacing[1],
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[2],
+    width: "100%",
   },
   titleGroup: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     minWidth: 0,
-    alignItems: "flex-start",
-    gap: spacing[1],
+    gap: spacing[2],
   },
   title: {
-    alignSelf: "stretch",
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: FONTS.bold,
     fontSize: 16,
     lineHeight: 24,
@@ -162,7 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
-    maxWidth: "100%",
+    flexShrink: 0,
   },
   badgeText: {
     fontFamily: FONTS.medium,
@@ -175,6 +191,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     flexShrink: 0,
+    marginLeft: "auto",
+    textAlign: "right",
   },
   meta: {
     fontFamily: FONTS.regular,

@@ -241,6 +241,7 @@ export async function reverseGeocodeAddress(
     const url = buildGeocodingUrl("/reverse", {
       lat: String(latitude),
       lon: String(longitude),
+      addressdetails: "1",
     });
     logLocation("reverseGeocode: request", { latitude, longitude });
     const data = (await fetchNominatim(url)) as
@@ -308,7 +309,8 @@ export async function searchAddressSuggestions(
   try {
     const url = buildGeocodingUrl("/search", {
       q: trimmed,
-      limit: "5",
+      limit: "8",
+      addressdetails: "1",
     });
     logLocation("geocode search: request", { query: trimmed });
     const data = (await fetchNominatim(
@@ -358,10 +360,98 @@ export async function geocodeAddress(
 }
 
 /** Temporary Mapbox suggestions are used in-session only, never cached. */
+
+type MapboxContextName = { name?: string };
+type MapboxPlaceProperties = {
+  name?: string;
+  feature_type?: string;
+  full_address?: string;
+  place_formatted?: string;
+  context?: {
+    address?: MapboxContextName;
+    street?: MapboxContextName;
+    neighborhood?: MapboxContextName;
+    locality?: MapboxContextName;
+    district?: MapboxContextName;
+    place?: MapboxContextName;
+    region?: MapboxContextName;
+  };
+};
+
+/** Finest place first, so a neighborhood wins over the city that contains it. */
+const MAPBOX_TYPE_RANK = [
+  "address",
+  "street",
+  "neighborhood",
+  "locality",
+  "district",
+  "postcode",
+  "place",
+  "region",
+  "country",
+] as const;
+
+const MAPBOX_AREA_TYPES =
+  "address,street,neighborhood,locality,district,postcode,place,region";
+
+function mapboxTypeRank(type?: string): number {
+  const index = MAPBOX_TYPE_RANK.indexOf(
+    type as (typeof MAPBOX_TYPE_RANK)[number]
+  );
+  return index === -1 ? MAPBOX_TYPE_RANK.length : index;
+}
+
+/** "Area, City, Region", keeping a city when the point has no finer area. */
+export function formatMapboxPlaceLabel(
+  properties?: MapboxPlaceProperties
+): string {
+  if (!properties) return "";
+  const context = properties.context ?? {};
+  const type = properties.feature_type;
+  const named = (value?: MapboxContextName) => value?.name?.trim();
+  const area =
+    named(context.neighborhood) ||
+    named(context.locality) ||
+    named(context.district) ||
+    named(context.address) ||
+    named(context.street) ||
+    (type &&
+    type !== "place" &&
+    type !== "region" &&
+    type !== "country" &&
+    type !== "postcode"
+      ? properties.name?.trim()
+      : undefined);
+  const city =
+    named(context.place) ||
+    (type === "place" ? properties.name?.trim() : undefined);
+  const region =
+    named(context.region) ||
+    (type === "region" ? properties.name?.trim() : undefined);
+  return (
+    joinPlaceParts([area, city, region]) ||
+    properties.full_address?.trim() ||
+    [properties.name, properties.place_formatted].filter(Boolean).join(", ") ||
+    properties.name?.trim() ||
+    ""
+  );
+}
+
+function finestMapboxFeature(
+  features: Array<{ properties?: MapboxPlaceProperties }> | undefined
+): MapboxPlaceProperties | undefined {
+  return [...(features ?? [])].sort(
+    (left, right) =>
+      mapboxTypeRank(left.properties?.feature_type) -
+      mapboxTypeRank(right.properties?.feature_type)
+  )[0]?.properties;
+}
+
 /**
  * Mapbox Geocoding v6 reverse lookup → "Area, City, Region"
- * (e.g. "Indiranagar, Bengaluru, Karnataka"). The area is omitted when the
- * point has no neighborhood. Falls back to the feature name otherwise.
+ * (e.g. "Indiranagar, Bengaluru, Karnataka"). Several results are read so a
+ * neighborhood is not dropped when the city is the first hit. Falls back to
+ * the feature name otherwise.
  */
 async function reverseMapboxCity(
   latitude: number,
@@ -372,40 +462,13 @@ async function reverseMapboxCity(
   const url = new URL("https://api.mapbox.com/search/geocode/v6/reverse");
   url.searchParams.set("longitude", String(longitude));
   url.searchParams.set("latitude", String(latitude));
-  url.searchParams.set("types", "neighborhood,locality,place,region");
-  url.searchParams.set("limit", "1");
+  url.searchParams.set("types", MAPBOX_AREA_TYPES);
+  url.searchParams.set("limit", "5");
   url.searchParams.set("access_token", MAPBOX_ACCESS_TOKEN.trim());
   const data = (await fetchNominatim(url.toString(), signal, true)) as {
-    features?: Array<{
-      properties?: {
-        name?: string;
-        feature_type?: string;
-        context?: {
-          neighborhood?: { name?: string };
-          place?: { name?: string };
-          locality?: { name?: string };
-          region?: { name?: string };
-        };
-      };
-    }>;
+    features?: Array<{ properties?: MapboxPlaceProperties }>;
   };
-  const properties = data?.features?.[0]?.properties;
-  if (!properties) return "";
-  const context = properties.context ?? {};
-  const area =
-    context.neighborhood?.name ||
-    (properties.feature_type === "neighborhood" ? properties.name : undefined) ||
-    context.locality?.name ||
-    (properties.feature_type === "locality" ? properties.name : undefined);
-  const city =
-    context.place?.name ||
-    (properties.feature_type === "place" ? properties.name : undefined);
-  const region =
-    context.region?.name ||
-    (properties.feature_type === "region" ? properties.name : undefined);
-  return (
-    joinPlaceParts([area, city, region]) || properties.name?.trim() || ""
-  );
+  return formatMapboxPlaceLabel(finestMapboxFeature(data?.features));
 }
 
 async function searchMapbox(
@@ -415,18 +478,14 @@ async function searchMapbox(
   const url = new URL("https://api.mapbox.com/search/geocode/v6/forward");
   url.searchParams.set("q", query);
   url.searchParams.set("access_token", MAPBOX_ACCESS_TOKEN.trim());
-  url.searchParams.set("limit", "5");
+  url.searchParams.set("limit", "8");
   url.searchParams.set("autocomplete", "true");
+  url.searchParams.set("types", MAPBOX_AREA_TYPES);
   const data = (await fetchNominatim(url.toString(), signal, true)) as {
     features?: Array<{
       id?: string;
       geometry?: { coordinates?: number[] };
-      properties?: {
-        mapbox_id?: string;
-        full_address?: string;
-        name?: string;
-        place_formatted?: string;
-      };
+      properties?: MapboxPlaceProperties & { mapbox_id?: string };
     }>;
   };
   if (!Array.isArray(data?.features))
@@ -436,11 +495,7 @@ async function searchMapbox(
     const longitude = coordinates?.[0];
     const latitude = coordinates?.[1];
     const properties = feature.properties;
-    const label =
-      properties?.full_address ||
-      [properties?.name, properties?.place_formatted]
-        .filter(Boolean)
-        .join(", ");
+    const label = formatMapboxPlaceLabel(properties);
     if (
       typeof latitude !== "number" ||
       typeof longitude !== "number" ||

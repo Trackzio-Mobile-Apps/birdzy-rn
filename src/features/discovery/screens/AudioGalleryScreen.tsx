@@ -32,7 +32,7 @@ import { FONTS } from "../../../common/typography";
 import { APP_COLORS } from "../../../config/colors";
 import { HOME_STRINGS } from "../../../config/strings/home.strings";
 import { HIT_SLOP } from "../../../constants/uiConstants";
-import { FREE_AUDIO_GALLERY_LIMIT } from "../../../constants/appConstants";
+import { getFreeAudioGalleryLimit } from "../../../services/session/audioGalleryLimit.service";
 import { ConfirmationModal, SearchBar, Modal } from "../../../molecules";
 import {
   HomeStackParamList,
@@ -328,7 +328,7 @@ export const AudioGalleryScreen: React.FC = () => {
     !isPremium &&
     !loading &&
     !error &&
-    identified.length + unknown.length >= FREE_AUDIO_GALLERY_LIMIT;
+    identified.length + unknown.length >= getFreeAudioGalleryLimit();
 
   const openRecordingLimitPaywall = useCallback(() => {
     navigateToSubscriptionMain();

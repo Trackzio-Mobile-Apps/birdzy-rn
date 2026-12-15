@@ -340,3 +340,16 @@ Implementation and focused automated crop regression checks completed. Incoming 
 - [ ] QA/release owner (unassigned): verify fresh minified build retains implementation/loader, test catalogue/search/explore/match card playback without Metro, and record APK/signing variant/device evidence. Production-keystore/store and iOS device acceptance remain open.
 
 - 2026-12-10 signed-audio audit: user took over builds; fresh APK acceptance remains open. Temporary old-release test hit a separate geolocation null-listener startup crash; Android callback ownership patch added, native compilation pending. Original debug APK restoration is part of audit cleanup.
+
+### 2026-12-15 iOS local recovery
+
+- Xcode wrapper selection fixed; affected Birdzy index cache removed. Owner: unassigned.
+- Open acceptance: free sufficient disk space and verify next iOS launch. Build was stopped at user request; no successful build/device acceptance claimed.
+
+## OTA adoption ownership — 15 December 2026
+
+- [ ] Assign provider/project/channel/runtime and cost owners for the [OTA plan](../OTA_UPDATES.md).
+- [ ] Demonstrate eligible Android/iOS native baseline, staged publish, update identification, offline fallback and rollback.
+- [ ] Record publisher/signing access and purchase/recording interruption safeguards.
+
+All items remain open; no OTA implementation or device acceptance is claimed.

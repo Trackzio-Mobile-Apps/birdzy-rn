@@ -6,7 +6,10 @@ import {
   useSubscriptionStore,
   selectIsPremium,
 } from "../../features/subscription/subscription.store";
-import { FREE_AUDIO_GALLERY_LIMIT } from "../../constants/appConstants";
+import {
+  FREE_AUDIO_GALLERY_LIMIT_FALLBACK,
+} from "../../constants/appConstants";
+import { getRemoteConfigValue } from "../remoteConfig/remoteConfig.service";
 import { archetypeService } from "../archetype/archetype.service";
 
 export async function getAudioGalleryClipCount(): Promise<number> {
@@ -24,9 +27,16 @@ export async function getAudioGalleryClipCount(): Promise<number> {
 export async function canAddAudioGalleryClip(): Promise<boolean> {
   if (selectIsPremium(useSubscriptionStore.getState())) return true;
   const count = await getAudioGalleryClipCount();
-  return count < FREE_AUDIO_GALLERY_LIMIT;
+  return count < getFreeAudioGalleryLimit();
 }
 
 export function getFreeAudioGalleryLimit(): number {
-  return FREE_AUDIO_GALLERY_LIMIT;
+  try {
+    const value = getRemoteConfigValue("freeSoundClipLimit");
+    return typeof value === "number" && value >= 0
+      ? value
+      : FREE_AUDIO_GALLERY_LIMIT_FALLBACK;
+  } catch {
+    return FREE_AUDIO_GALLERY_LIMIT_FALLBACK;
+  }
 }

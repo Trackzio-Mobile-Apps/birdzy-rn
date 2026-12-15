@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FONTS.medium,
     fontSize: 10,
-    lineHeight: 16,
+    lineHeight: 12,
     textAlign: "center",
     ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },

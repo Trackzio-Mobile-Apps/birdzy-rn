@@ -1,6 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { TextInput } from "react-native";
+import { TextInput, TouchableOpacity } from "react-native";
 const mockCancel = jest.fn();
 jest.mock("react-native-vector-icons/MaterialIcons", () => "MaterialIcons");
 jest.mock("../../src/atoms", () => ({ Text: "Text" }));
@@ -26,6 +26,7 @@ jest.mock("../../src/features/explore/hooks/useLocationSuggestions", () => ({
 }));
 import { useLocationSuggestions } from "../../src/features/explore/hooks/useLocationSuggestions";
 import { ExploreLocationSearchBar } from "../../src/features/explore/components/ExploreLocationSearchBar";
+import { EXPLORE_COPY } from "../../src/features/explore/content/explore.strings";
 let tree: TestRenderer.ReactTestRenderer;
 beforeEach(() => jest.useFakeTimers());
 afterEach(async () => {
@@ -126,4 +127,29 @@ test("an interrupted Seattle search is not restored to an old label by blur or a
     spellCheck: false,
     autoComplete: "off",
   });
+});
+
+test("tapping the search text opens an editor that keeps the label and shows clear", async () => {
+  await act(async () => {
+    tree = TestRenderer.create(
+      <ExploreLocationSearchBar
+        locationLabel="Indiranagar, Bengaluru"
+        onSelectLocation={jest.fn()}
+      />
+    );
+  });
+  const input = () => tree.root.findByType(TextInput);
+  const clearButtons = () =>
+    tree.root.findAll(
+      (node) =>
+        node.type === TouchableOpacity &&
+        node.props.accessibilityLabel === EXPLORE_COPY.clearSearch
+    );
+  expect(clearButtons()).toHaveLength(0);
+  await act(async () => input().props.onFocus());
+  expect(clearButtons()).toHaveLength(1);
+  await act(async () =>
+    input().props.onChangeText("Indiranagar, Bengaluru west")
+  );
+  expect(input().props.value).toBe("Indiranagar, Bengaluru west");
 });

@@ -126,7 +126,7 @@ Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants
 
 ### `GEOCODING_API_KEY`
 
-Geocoding provider credential used for location search/reverse lookup.
+Geocoding provider credential used for location search/reverse lookup (geocode.maps.co). When blank, Explore falls back to Mapbox Geocoding for forward/reverse when `MAPBOX_ACCESS_TOKEN` is set. Birdzy local `.env*` historically left this empty on every git branch; fill it from the shared Trackzio maps.co credential store (same key used by Plantzy/Shroomzy). Never paste the value into docs. Native rebuild is required after changing this key so `react-native-config` picks it up.
 
 Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts).
 

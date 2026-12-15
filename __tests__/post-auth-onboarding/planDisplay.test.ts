@@ -59,7 +59,7 @@ describe("getPlanCardTrialDays", () => {
 });
 
 describe("getSubscriptionCtaLabel", () => {
-  it("shows Continue for weekly, lifetime, and non-trial yearly", () => {
+  it("shows Continue for weekly and lifetime when no trial", () => {
     expect(
       getSubscriptionCtaLabel({
         selectedPlan: { duration: "week", priceDisplay: "$4.99" },
@@ -70,14 +70,31 @@ describe("getSubscriptionCtaLabel", () => {
         selectedPlan: { duration: "lifetime", priceDisplay: "$79.99" },
       })
     ).toBe("Continue");
+  });
+
+  it("shows Subscribe for compact yearly price when no trial (Figma 8015:111604)", () => {
     expect(
       getSubscriptionCtaLabel({
         selectedPlan: { duration: "year", priceDisplay: "$29.99", trialDays: 0 },
       })
     ).toBe("Subscribe for $29.99/year");
+    expect(
+      getSubscriptionCtaLabel({
+        selectedPlan: { duration: "year", priceDisplay: "$5.00", trialDays: 0 },
+      })
+    ).toBe("Subscribe for $5/year");
+    expect(
+      getSubscriptionCtaLabel({
+        selectedPlan: {
+          duration: "year",
+          priceDisplay: "$5.00/year",
+          trialDays: 0,
+        },
+      })
+    ).toBe("Subscribe for $5/year");
   });
 
-  it("shows trial CTA only when store offer includes trial days", () => {
+  it("shows trial CTA only when store offer includes trial days (Figma 8015:111514)", () => {
     expect(
       getSubscriptionCtaLabel({
         selectedPlan: { duration: "year", priceDisplay: "$29.99", trialDays: 7 },
