@@ -69,18 +69,18 @@ const POINT_FILTER = ["!", ["has", "point_count"]] as const;
 // Count still changes the designed size. Those sizes are the ground area at the
 // location zoom. Zooming out scales them down with the map, same as the purple
 // selected polygon; a fixed pixel radius used to cover the city.
-// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): larger than the old
-// 10–40 / 63.82 ladder so green activity stays readable on phone screens.
+// Shared Explore disc sizes (Birdzy / Shroomzy / Plantzy): readable green
+// activity without an oversized selected disc.
 const CLUSTER_RADIUS_AT_LOCATION_ZOOM = [
   "step",
   ["get", "point_count"],
-  36,
+  24,
   5,
-  48,
+  32,
   20,
-  60,
+  40,
   50,
-  80,
+  52,
 ] as const;
 const areaRadius = (designedPixels: number | readonly unknown[]) =>
   activityCircleRadius(designedPixels) as unknown as number;
@@ -91,12 +91,11 @@ const CLUSTER_CIRCLE = {
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
-// Mapbox drops the symbol if text-font is missing or not in the style, which
-// left both the card map and the expanded map without counts. Street/Dark in
-// this SDK are streets-v11 / dark-v10 (DIN Offc Pro), not streets-v12's DIN Pro.
-// White with a dark halo stays readable on the translucent green disc.
+// Prefer Mapbox's abbreviated count (same as Shroomzy/Plantzy). DIN Offc Pro is
+// present on streets-v11 / dark-v10; Arial Unicode is the fallback so labels are
+// not dropped when a style is missing the primary face.
 const CLUSTER_TEXT = {
-  textField: ["to-string", ["get", "point_count"]] as unknown as string,
+  textField: ["get", "point_count_abbreviated"] as unknown as string,
   textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
   textSize: 12,
   textColor: "#FFFFFF",
@@ -107,7 +106,7 @@ const CLUSTER_TEXT = {
   textPadding: 2,
 };
 const POINT_CIRCLE = {
-  circleRadius: areaRadius(36),
+  circleRadius: areaRadius(24),
   circleColor: EXPLORE_COLORS.sightingsFill,
   circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
@@ -115,18 +114,17 @@ const POINT_CIRCLE = {
 };
 /**
  * Selected-area highlight at the zoom of the tap, converted to metres once and
- * drawn as a polygon. Sightings inside it are removed from the green source,
- * and the fill is the solid selected color so green cannot show through.
- * Shared with Shroomzy / Plantzy (80 px).
+ * drawn as a polygon. Figma: fill rgba(114, 84, 129, 0.20), stroke #785284 1px.
+ * Shared 63.82 px radius with Shroomzy / Plantzy (not inflated by cluster size).
  */
-const SELECTED_AREA_RADIUS_PX = 80;
+const SELECTED_AREA_RADIUS_PX = 63.82;
 const SELECTED_FILL = {
   fillColor: EXPLORE_COLORS.selectedFill,
-  fillOpacity: 1,
+  fillOpacity: EXPLORE_COLORS.selectedOpacity,
 };
 const SELECTED_FILL_DARK = {
   fillColor: EXPLORE_COLORS.selectedFillDark,
-  fillOpacity: 1,
+  fillOpacity: EXPLORE_COLORS.selectedOpacity,
 };
 const SELECTED_LINE = {
   lineColor: EXPLORE_COLORS.selectedStroke,
@@ -178,15 +176,6 @@ export type ExploreMapViewProps = {
 
 const featureKey = (id: unknown): string | number | null =>
   typeof id === "string" || typeof id === "number" ? id : null;
-
-/** Screen size of a cluster disc at the location zoom, matching CLUSTER_RADIUS_AT_LOCATION_ZOOM. */
-function clusterPixels(count: number | undefined): number {
-  if (typeof count !== "number") return 36;
-  if (count >= 50) return 80;
-  if (count >= 20) return 60;
-  if (count >= 5) return 48;
-  return 36;
-}
 
 type SelectionDisc = {
   polygon: Polygon;
@@ -392,21 +381,30 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         }
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
+        const speciesIds = [...ids];
+        // Fixed selected disc (shared 63.82); do not grow with the green cluster.
         const radiusMetres =
-          Math.max(SELECTED_AREA_RADIUS_PX, clusterPixels(count)) *
+          SELECTED_AREA_RADIUS_PX *
           metresPerPixel(latitude, savedCamera.current.zoomLevel);
         setPending(false);
+        // One species → photo pin (including Mapbox clusters with point_count).
+        // Several species → keep the count label on the disc.
+        const singleSpecies = speciesIds.length === 1;
         setHighlight({
           polygon: circlePolygon(coordinate, radiusMetres),
           center: coordinate,
           radiusMetres,
-          count: typeof count === "number" ? count : null,
+          count:
+            !singleSpecies && typeof count === "number" ? count : null,
         });
         setExcluded(leafIds);
-        const lone = typeof count === "number" ? undefined : [...ids][0];
-        setSelectedPin(lone ? { birdsLifeId: lone, coordinate } : null);
+        setSelectedPin(
+          singleSpecies
+            ? { birdsLifeId: speciesIds[0], coordinate }
+            : null
+        );
         selectionCallback.current?.(
-          ids.size ? [...ids] : null,
+          speciesIds.length ? speciesIds : null,
           areaForCoordinates(coordinates, coordinate)
         );
       } catch {

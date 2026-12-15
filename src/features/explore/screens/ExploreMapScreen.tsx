@@ -758,11 +758,11 @@ const styles = StyleSheet.create({
     borderColor: EXPLORE_COLORS.sightingsStroke,
   },
   selectedSwatch: {
-    backgroundColor: EXPLORE_COLORS.selectedFill,
+    backgroundColor: EXPLORE_COLORS.selectedBackground,
     borderColor: EXPLORE_COLORS.selectedStroke,
   },
   selectedSwatchDark: {
-    backgroundColor: EXPLORE_COLORS.selectedFillDark,
+    backgroundColor: EXPLORE_COLORS.selectedBackgroundDark,
     borderColor: EXPLORE_COLORS.selectedStrokeDark,
   },
   header: {

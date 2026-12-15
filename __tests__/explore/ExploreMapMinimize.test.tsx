@@ -155,7 +155,7 @@ test("cluster labels show point counts and circles keep their ground size", asyn
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
   });
   expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
-    textField: ["to-string", ["get", "point_count"]],
+    textField: ["get", "point_count_abbreviated"],
     textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
     textColor: "#FFFFFF",
     textAllowOverlap: true,
@@ -165,7 +165,7 @@ test("cluster labels show point counts and circles keep their ground size", asyn
   expect(
     circles.find((node) => node.props.id === "explore-points")!.props.style
       .circleRadius
-  ).toEqual(activityCircleRadius(36));
+  ).toEqual(activityCircleRadius(24));
   await act(async () => renderer.unmount());
 });
 
@@ -245,11 +245,11 @@ test("a selected cluster drops its green sightings and draws only the purple are
     renderer.root.findByProps({ id: "explore-selection-fill" }).props.style
   ).toMatchObject({
     fillColor: "#725481",
-    fillOpacity: 1,
+    fillOpacity: 0.2,
   });
   expect(
     renderer.root.findByProps({ id: "explore-selection-line" }).props.style
-  ).toMatchObject({ lineColor: "#785284" });
+  ).toMatchObject({ lineColor: "#785284", lineWidth: 1 });
   await act(async () =>
     renderer.root.findByProps({ id: "explore-selection" }).props.onPress()
   );
@@ -303,6 +303,6 @@ test("selection hides green points inside the area even when leaf ids do not mat
   expect(
     renderer.root.findByProps({ id: "explore-selection-fill" }).props.style
       .fillOpacity
-  ).toBe(1);
+  ).toBe(0.2);
   await act(async () => renderer.unmount());
 });

@@ -100,7 +100,7 @@ Single sticky geographic selection, tap-again deselection and native cluster cir
 ## 2026-12-08 — Map UI polish
 
 - Header no longer shows the broken refresh “?” control.
-- Clusters show point counts and scale with zoom. Green activity discs use a 36 px floor (up to 80); the selected disc matches the shared Explore default of 80 px (Birdzy / Shroomzy / Plantzy). A selected cluster removes its green sightings and shows the solid selected color. Spotted Now and Year-round list that group until it is cleared.
+- Clusters show abbreviated point counts and scale with zoom. Green activity discs use a 24 px floor (up to 52); the selected disc is 63.82 px with Figma fill rgba(114,84,129,0.20) and stroke #785284. A selected cluster removes its green sightings; a single-species tap shows the photo pin. Spotted Now and Year-round list that group until it is cleared.
 - Selecting an area reverse-geocodes the center into the Current Location value.
 - Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
 - Search focus keeps the label and shows ✕; ✕ clears and dismisses. Typing edits the label instead of replacing it on the first character.

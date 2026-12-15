@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Explore selected style, disc size, counts and selection pin
+
+- Selected area matches Figma: fill `rgba(114, 84, 129, 0.20)` (`#725481` @ 0.2), stroke `#785284` 1px (was solid fill). Selected disc fixed at shared **63.82** px (no longer grows with green cluster size). Green activity ladder synced at **24 → 32 → 40 → 52** (lone **24**). Cluster labels use `point_count_abbreviated` with overlap. Single-species taps (including Mapbox clusters that still have `point_count`) show the photo pin again.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md). Same disc/pin fixes applied in Shroomzy and Plantzy (Plantzy/Shroomzy keep their orange selection colors).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
 ## 2026-12-15 — Explore discs enlarged and synced across three apps
 
 - Green activity and selected discs were still too small on device. Shared ladder with Shroomzy/Plantzy: lone point **36**, clusters **36 → 48 → 60 → 80**, selected disc **80** px. Zoom scaling unchanged.
