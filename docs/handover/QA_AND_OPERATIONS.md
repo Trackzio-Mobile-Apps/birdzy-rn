@@ -361,7 +361,7 @@ Validation: Five focused Jest suites passed (26 tests), including existing match
 - Payloads: list body must contain location only on both tabs and pagination, even with map traits applied; no Mushroom v2/radius/bbox list migration. Validate deployed map trait matching separately.
 - Cache: complete tab round trip and reversed coordinate property order must not refetch fresh data. Repeat after TTL, Refresh, wishlist invalidation and account change to require correct revalidation.
 - Wishlist: one specimen preflight and one successful add mutation, preserving other birds, identified rows, existing toast/removal confirmation and conflict/specimen fallback behavior.
-- Results: search common/scientific name, zero results and clear. Header stays Results; Birdzy has no fixed-count View all screen to port.
+- Results: search common/scientific name, zero results and clear. Expanded map **View all** → `ExploreArea` grid of the selection; lone/focused pin shows the floating single-bird card.
 - Map: dense labels in both themes and compact/expanded views; no forced label overlap. Existing lone-point radius is 10 dp, so Mushroom's vanishing-circle scale path is not applicable. Measure HTTP/map-ready/frame/heap time before claiming any wide-map speedup.
 - Modal/search: fail a location request with filters open, navigate while options load, type Seattle immediately after timeout, blur/refocus and expand/collapse mid-query. No blocked screen, overwritten characters or stale-place selection.
 - Back: focused Results closes its sheet first and pops one level next; blurred screens release shared back ownership. Expanded-map minimize and native-unavailable fallback remain functional.

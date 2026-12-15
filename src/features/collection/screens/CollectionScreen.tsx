@@ -27,12 +27,8 @@ import {
 } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "../../../hooks/useTheme";
-import { Text } from "../../../atoms";
+import { Text, FloatingActionButton } from "../../../atoms";
 import { useStrings } from "../../../hooks/useStrings";
-import { Icon } from "../../../atoms";
-import { FloatingActionButton } from "../../../atoms";
-import { Card } from "../../../molecules";
-import { Modal } from "../../../molecules";
 import { AppSheet } from "../../../components/AppSheet/AppSheet";
 import {
   CollectionStackParamList,
@@ -85,7 +81,6 @@ import {
   shouldShowCollectionLimitPaywall,
 } from "../../../services/session/collectionLimit.service";
 
-import { Radius } from "../../../design";
 
 const COL_LOG = "[CollectionsScreen]";
 const COLLECTION_PREVIEW_SPECIMEN_PAGE_SIZE = 20;
@@ -564,122 +559,6 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
   }, [navigation]);
 
   const [showCreate, setShowCreate] = useState(false);
-  const [showAddMineral, setShowAddMineral] = useState(false);
-  const [name, setName] = useState("");
-  const [_error, setError] = useState("");
-
-  const _handleSave = async () => {
-    if (!name.trim()) {
-      setError(strings.collection.forms.collectionName.required);
-      return;
-    }
-    if (!user?.id) {
-      setError(strings.collection.errors.notAuthenticated);
-      return;
-    }
-
-    // Check for duplicate
-    const isDuplicate = collections.some(
-      (c) => c.name.toLowerCase() === name.trim().toLowerCase()
-    );
-    if (isDuplicate) {
-      setError(strings.collection.forms.collectionName.duplicate);
-      return;
-    }
-
-    try {
-      const authTokenBeforeCreate = useAuthStore.getState().token;
-      useAppLogsStore
-        .getState()
-        .info(`${COL_LOG} create_collection token debug`, {
-          phase: "before_request",
-          hasToken:
-            typeof authTokenBeforeCreate === "string" &&
-            authTokenBeforeCreate.length > 0,
-          tokenLen:
-            typeof authTokenBeforeCreate === "string"
-              ? authTokenBeforeCreate.length
-              : null,
-          tokenLast4:
-            typeof authTokenBeforeCreate === "string"
-              ? authTokenBeforeCreate.slice(-4)
-              : null,
-          userIdSuffix: user?.id?.slice(-8) ?? null,
-        });
-      // Create collection via API
-      const newCollection = await collectionService.addCollection({
-        name: name.trim(),
-        description: "",
-      });
-
-      setCollections([
-        ...collections,
-        {
-          collectionId: newCollection.collectionId,
-          name: newCollection.name,
-          count: newCollection.specimenCount || 0,
-          createdAt: new Date(newCollection.createdAt).toLocaleDateString(),
-          images: newCollection.representativeImages?.slice(0, 4) || [],
-        },
-      ]);
-      setShowCreate(false);
-      setName("");
-      setError("");
-    } catch (err: any) {
-      console.error("Error creating collection:", err);
-      const authTokenOnCreateError = useAuthStore.getState().token;
-      const status = err?.status ?? err?.statusCode ?? err?.response?.status;
-      useAppLogsStore
-        .getState()
-        .warn(`${COL_LOG} create_collection token debug`, {
-          phase: "request_failed",
-          status,
-          reason: err?.reason ?? err?.response?.data?.reason ?? null,
-          message: err?.message ?? err?.response?.data?.message ?? null,
-          hasToken:
-            typeof authTokenOnCreateError === "string" &&
-            authTokenOnCreateError.length > 0,
-          tokenLen:
-            typeof authTokenOnCreateError === "string"
-              ? authTokenOnCreateError.length
-              : null,
-          tokenLast4:
-            typeof authTokenOnCreateError === "string"
-              ? authTokenOnCreateError.slice(-4)
-              : null,
-          userIdSuffix: user?.id?.slice(-8) ?? null,
-        });
-      const message = (err?.message ||
-        err?.reason ||
-        err?.response?.data?.message ||
-        "") as string;
-      const msgLower = message.toLowerCase().trim();
-      const userCreatedCount = collections.filter((c) =>
-        isUserCreatedCollectionName(c.name)
-      ).length;
-      const isLimitOrSubscription =
-        /subscription|premium|limit|upgrade|plan|paywall/i.test(message) ||
-        msgLower.includes("collection limit") ||
-        msgLower.includes("maximum collection") ||
-        (userCreatedCount >= getFreeCollectionLimit() &&
-          /fail|failed|error|forbidden|limit/i.test(msgLower));
-      // Only redirect to paywall when user already has their free collection cap and create failed (e.g. limit). Don't use collections.length – it includes Identified/Wishlist placeholders.
-      const alreadyAtLimitAndFailed = userCreatedCount >= getFreeCollectionLimit();
-      if (
-        (isLimitOrSubscription || alreadyAtLimitAndFailed) &&
-        shouldShowCollectionLimitPaywall()
-      ) {
-        setShowCreate(false);
-        setName("");
-        setError("");
-        // Refetch so existing collections (e.g. after reinstall) are shown; then navigate to paywall
-        await loadCollections();
-        navigateToSubscriptionMain();
-        return;
-      }
-      setError(strings.collection.errors.createFailed);
-    }
-  };
 
   const handleCollectionCreated = useCallback(
     (newCollection: ApiCollection) => {
@@ -693,8 +572,6 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
           images: [],
         },
       ]);
-      setName("");
-      setError("");
     },
     []
   );
@@ -711,15 +588,11 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
       allowed: false,
       reason: "create_collection_flow_signaled_limit_from_api_or_parser",
     });
-    setName("");
-    setError("");
     setShowGoProSheet(true);
   }, []);
 
   const handleCreateSheetClose = useCallback(() => {
     setShowCreate(false);
-    setName("");
-    setError("");
   }, []);
 
   const createCollectionPayload = useMemo(
@@ -905,83 +778,6 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
           : null)}
       />
 
-      {/* Add New Mineral Modal */}
-      <Modal
-        visible={showAddMineral}
-        onClose={() => setShowAddMineral(false)}
-        animationType="fade"
-        contentStyle={styles.modalContent}
-      >
-        <Card variant="elevated" padding="large" style={styles.addBirdCard}>
-          <View style={styles.modalHeader}>
-            <Text variant="title" size="medium" weight="bold">
-              {strings.collection.forms.addNewMineral.title}
-            </Text>
-            <TouchableOpacity
-              onPress={() => setShowAddMineral(false)}
-              style={[
-                styles.closeButton,
-                { backgroundColor: colors.surfaceSecondary },
-              ]}
-              activeOpacity={0.7}
-            >
-              <Icon name="close" size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
-          </View>
-
-          <Text
-            variant="body"
-            size="small"
-            color="textSecondary"
-            style={{ marginTop: Space[2], marginBottom: Space[4] }}
-          >
-            {strings.collection.forms.addNewMineral.subtitle}
-          </Text>
-
-          <View style={styles.addMineralButtons}>
-            <TouchableOpacity
-              style={[styles.addMineralButton, { borderColor: colors.border }]}
-              onPress={() => {
-                setShowAddMineral(false);
-                navigation.getParent()?.navigate("MainTabs", {
-                  screen: "Camera",
-                  params: { screen: "CameraMain" },
-                });
-              }}
-              activeOpacity={0.7}
-            >
-              <Text variant="body" size="medium" weight="medium">
-                {strings.collection.forms.addNewMineral.identifyByPhoto}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.addMineralButton,
-                { backgroundColor: colors.primary },
-              ]}
-              onPress={() => {
-                setShowAddMineral(false);
-                navigation.getParent()?.navigate("MainTabs", {
-                  screen: "Catalogue",
-                  params: { screen: "SearchFilter" },
-                });
-              }}
-              activeOpacity={0.7}
-            >
-              <Text
-                variant="body"
-                size="medium"
-                weight="medium"
-                style={{ color: colors.onPrimary }}
-              >
-                {strings.collection.forms.addNewMineral.searchByName}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Card>
-      </Modal>
-
       <AppSheet
         visible={showCreate}
         onClose={handleCreateSheetClose}
@@ -1037,41 +833,6 @@ const styles = StyleSheet.create({
   },
   columnWrapper: {
     justifyContent: "space-between",
-  },
-  modalContent: {
-    width: "90%",
-    maxWidth: 400,
-  },
-  modalActions: {
-    flexDirection: "row",
-    marginTop: 8,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  closeButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addBirdCard: {
-    width: "100%",
-  },
-  addMineralButtons: {
-    gap: 12,
-  },
-  addMineralButton: {
-    paddingVertical: spacing[4],
-    paddingHorizontal: 20,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   bottomSheetContent: {
     padding: spacing[4],

@@ -21,7 +21,7 @@ type Props = {
   textSecondary: string;
 };
 
-export function BirdSoundRow({
+export const BirdSoundRow = React.memo(function BirdSoundRow({
   item,
   isPlaying,
   onPress,
@@ -111,7 +111,7 @@ export function BirdSoundRow({
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 /** Figma border-0 */
 const SOUND_ROW_BORDER = "#E7E7E7";

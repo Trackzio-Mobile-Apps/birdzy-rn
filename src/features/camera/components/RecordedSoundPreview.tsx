@@ -159,23 +159,6 @@ export function RecordedSoundPreview({
     }%`,
   }));
 
-  // Waveform selection fill. Cropping still uses the red handles below.
-  // const clipStyle = useAnimatedStyle(() => {
-  //   const start = clamp01(startRatio.value);
-  //   const end = Math.max(start, clamp01(endRatio.value));
-  //   return {
-  //     left: `${start * 100}%`,
-  //     width: `${Math.max(0, end - start) * 100}%`,
-  //   };
-  // });
-  //
-  // const shiftStyle = useAnimatedStyle(() => ({
-  //   width: Math.max(1, trackWidth.value),
-  //   transform: [
-  //     { translateX: -clamp01(startRatio.value) * trackWidth.value },
-  //   ],
-  // }));
-
   const leftHandleStyle = useAnimatedStyle(() => ({
     left: clamp01(startRatio.value) * Math.max(0, trackWidth.value - 3),
   }));

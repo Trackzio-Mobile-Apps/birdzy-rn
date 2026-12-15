@@ -162,7 +162,9 @@ export function useSoundIdentificationFlow(
           await stopIdentificationTrace("invalid_input");
           if (!isStale()) {
             setIsAnalyzing(false);
-            setSoundError("noBird");
+            // No recording to keep — return to sound identify instead of a popup.
+            if (options?.onRetrySound) options.onRetrySound();
+            else navigation.replace("SoundIdentify");
           }
           return;
         }
@@ -307,7 +309,12 @@ export function useSoundIdentificationFlow(
         activeAttempt.current = null;
       }
     },
-    [navigateToPossibleMatches, navigateToSoundNoMatch]
+    [
+      navigateToPossibleMatches,
+      navigateToSoundNoMatch,
+      navigation,
+      options?.onRetrySound,
+    ]
   );
 
   const cancelAnalysis = useCallback(() => {

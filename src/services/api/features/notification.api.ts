@@ -38,31 +38,28 @@ const createNotificationClient = (): AxiosInstance => {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
-      // Log API request
-      const method = config.method?.toUpperCase() || "UNKNOWN";
-      const url = config.url || "";
-      const fullUrl = `${config.baseURL || ""}${url}`;
-      const requestBody = config.data
-        ? typeof config.data === "string"
-          ? config.data
-          : JSON.stringify(config.data, null, 2)
-        : null;
-
-      console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-      console.log(`📤 NOTIFICATION API REQUEST [${method}]`);
-      console.log(`📍 URL: ${fullUrl}`);
-      if (requestBody) {
-        console.log(`📦 Request Body:\n${requestBody}`);
+      if (__DEV__) {
+        const method = config.method?.toUpperCase() || "UNKNOWN";
+        const url = config.url || "";
+        const fullUrl = `${config.baseURL || ""}${url}`;
+        const requestBody = config.data
+          ? typeof config.data === "string"
+            ? config.data
+            : JSON.stringify(config.data, null, 2)
+          : null;
+        console.log(`📤 NOTIFICATION API REQUEST [${method}] ${fullUrl}`);
+        if (requestBody) {
+          console.log(`📦 Request Body:\n${requestBody}`);
+        }
+        // Never log auth tokens (even partial) — use App Logs with redaction if needed.
       }
-      if (token) {
-        console.log(`🔑 Auth Token: ${token.substring(0, 20)}...`);
-      }
-      console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
       return config;
     },
     (error) => {
-      console.error("❌ NOTIFICATION API REQUEST ERROR:", error.message);
+      if (__DEV__) {
+        console.error("❌ NOTIFICATION API REQUEST ERROR:", error.message);
+      }
       return Promise.reject(error);
     }
   );
@@ -70,26 +67,26 @@ const createNotificationClient = (): AxiosInstance => {
   // Add response interceptor for logging
   instance.interceptors.response.use(
     (response) => {
-      const method = response.config.method?.toUpperCase() || "UNKNOWN";
-      const url = response.config.url || "";
-      const fullUrl = `${response.config.baseURL || ""}${url}`;
-      const status = response.status;
-      const responseData = response.data
-        ? typeof response.data === "string"
-          ? response.data
-          : JSON.stringify(response.data, null, 2)
-        : "No data";
-
-      console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-      console.log(`📥 NOTIFICATION API RESPONSE [${method}] ${status}`);
-      console.log(`📍 URL: ${fullUrl}`);
-      console.log(`📦 Response Body:\n${responseData}`);
-      console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+      if (__DEV__) {
+        const method = response.config.method?.toUpperCase() || "UNKNOWN";
+        const url = response.config.url || "";
+        const fullUrl = `${response.config.baseURL || ""}${url}`;
+        const status = response.status;
+        const responseData = response.data
+          ? typeof response.data === "string"
+            ? response.data
+            : JSON.stringify(response.data, null, 2)
+          : "No data";
+        console.log(
+          `📥 NOTIFICATION API RESPONSE [${method}] ${status} ${fullUrl}`
+        );
+        console.log(`📦 Response Body:\n${responseData}`);
+      }
 
       return response;
     },
     (error) => {
-      if (error.response) {
+      if (__DEV__ && error.response) {
         const method = error.config?.method?.toUpperCase() || "UNKNOWN";
         const url = error.config?.url || "";
         const fullUrl = `${error.config?.baseURL || ""}${url}`;
@@ -99,12 +96,10 @@ const createNotificationClient = (): AxiosInstance => {
             ? error.response.data
             : JSON.stringify(error.response.data, null, 2)
           : "No error data";
-
-        console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-        console.log(`❌ NOTIFICATION API ERROR RESPONSE [${method}] ${status}`);
-        console.log(`📍 URL: ${fullUrl}`);
+        console.log(
+          `❌ NOTIFICATION API ERROR RESPONSE [${method}] ${status} ${fullUrl}`
+        );
         console.log(`📦 Error Body:\n${errorData}`);
-        console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
       }
       return Promise.reject(error);
     }

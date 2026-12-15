@@ -72,9 +72,13 @@ Seen in: not declared in the inspected environment files. Source: [src/constants
 
 ### `APP_STORE_ID`
 
-Store listing/application identifier. Check the actual listing and current native package/bundle ID.
+iOS App Store numeric listing id. Loaded into `IOS_APP_STORE_ID` / `getAppStoreUrl()` when Remote Config `iosAppStoreUrl` is empty. Leave blank until Birdzy has its own listing (do not copy Rockzy `6758651735`).
 
-Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts).
+Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts), [src/constants/appStoreConstants.ts](../../src/constants/appStoreConstants.ts).
+
+### Remote Config — `latestAppVersion` / `minimumAppVersion`
+
+Optional dotted version strings. When set, `version.store` `checkVersion` compares against the installed native version and can show the force/soft update modal. Empty defaults mean no update prompt. Template: `remoteconfig.template.json` (not deployed by this change).
 
 ### `BIRDS_API_BASE_URL`
 

@@ -4,6 +4,23 @@ Reviewed: 2026-11-02. Evidence: current local source and existing repository doc
 
 Items below are source/documentation findings or explicit verification gaps. They are not a fresh production incident list. Each needs a named owner, current reproduction/evidence, priority, next action and target date during handover.
 
+## 2026-12-15 — App leftovers / performance audit snapshot
+
+Client-side pass cleared dead Collection Add-Mineral modal, Mapbox `textFont` typing, ungarded release console noise (auth/RC/catalogue/nav/IAP-DEBUG/notification API — **tokens no longer logged**), unused CreatePost `Images` import, mineral `RockOfDayBanner` + `mushrooms.store` barrel, Catalogue dead Explore-banner comments, and Feed A13 pull-to-refresh subscription restart.
+
+Same-day Explore/audio list performance pass (source): map `useShallow` + memo map view; filter/area sound+photo prefetch + stable render; AudioGallery / BirdSounds / CollectionDetails / Wishlist / MyBirds `FLATLIST_CONFIG` + memo rows where applicable.
+
+**2026-12-15 follow-up (source):** Feed trailing snapshot coalesce + posts/comments `.limit()` + lazy reply listeners on expand; restored Record CTA + Identification Disclaimer; version check via RC `latestAppVersion` / `minimumAppVersion` + store open URL; `APP_STORE_ID` / `PLAY_STORE_ID` env wired into store constants; wishlist pre-strips known `flightPattern` `Mixed`; navigate params prefer `birdId`; `birdSpecimen.service` bridge. `tsc --noEmit` clean. Device FPS / store purchase not measured.
+
+Still open (do not treat as fixed):
+
+- Module/filename mushroom→bird renames (item 3 below) — nav prefers `birdId`; file renames remain.
+- Backend Specimen `flightPattern` enum vs archetype `Mixed` (2026-11-23 item) — client workaround remains until backend ships.
+- Real iOS App Store listing id value (env/RC still empty until listing exists); RC version strings empty until product sets them.
+- ESLint warning backlog (~800), native Mapbox device FPS, store purchase acceptance.
+
+Owner: not yet assigned. Next: backend enum + App Store listing id; deploy RC version keys when ready.
+
 ## 1. Review item
 
 The current workspace includes a large uncommitted Explore/core-API change set. Review and identify the exact commit to hand over; a local working copy is not a released build.
@@ -165,11 +182,11 @@ Still open P1:
 Still open P2 functional/data:
 
 - A10–A12: audio-only Unknown saves require an image; re-identification drops original recording/specimen identity rather than updating it; read-then-PATCH sound-array deletions are not atomic across writers.
-- A13–A14: feed's non-trailing throttle drops a final rapid snapshot; pull-to-refresh only spins a timer and does not recover the query.
+- A13–A14: **2026-12-15:** Feed posts/user-posts use trailing snapshot coalesce (keeps latest within 300ms) and `.limit(40)`. Pull-to-refresh still bumps `subscriptionEpoch`. Device acceptance of stale-snapshot edge cases remains open.
 
 Measurement/contract follow-up:
 
-- A15: feed queries/comments/reply listeners and ScrollView children are unbounded; N comments open 1+N comment/reply subscriptions.
+- A15: **2026-12-15 (source):** comments query `.limit(80)`; reply `onSnapshot` only while a thread is expanded (`subscribeToCommentReplies`). Post details still render comments in a ScrollView (not virtualized). Device heap/FPS on large threads remains open.
 - A16: Explore filtered-card resolution can make 15 sequential year-round page reads (300 cards), with the existing partial-result indicator at the cap. Prefer filtered/batch ID lookup; do not claim latency/FPS improvement without measurements.
 - A17: filter-keyed catalogue caches have no cap/TTL and page trimming is a no-op. Measure retained heap before choosing cache/page budgets.
 - A18: AI sends only the current message/images with no explicit conversation ID/history. Verify server context/session behavior before claiming multi-turn context is broken or supported.

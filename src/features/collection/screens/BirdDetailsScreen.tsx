@@ -3941,7 +3941,6 @@ export const BirdDetailsScreen: React.FC = () => {
 };
 
 /** @deprecated Use BirdDetailsScreen */
-export const MushroomDetailsScreen = BirdDetailsScreen;
 
 const styles = StyleSheet.create({
   container: {

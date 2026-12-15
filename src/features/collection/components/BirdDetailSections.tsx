@@ -3,12 +3,12 @@ import { useTheme } from "../../../hooks/useTheme";
  * Bird-specific detail UI — sounds player, range map, and trait rows.
  */
 
-import { AppImage } from "@/components/AppImage";
 import React, { useCallback, useMemo, useState } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { BirdSizeScaleGraphic, Images } from "../../../assets";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { AppImage } from "@/components/AppImage";
 import { InfoRow, Text } from "../../../atoms";
 import { StaticMap } from "../../../molecules/StaticMap/StaticMap";
 import { navigateToSoundIdentify } from "../../../utils/navigation";

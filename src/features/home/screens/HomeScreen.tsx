@@ -1093,7 +1093,7 @@ export const HomeScreen = () => {
               params: {
                 screen: "BirdDetails",
                 params: {
-                  mushroomId: mushroomOfTheDay.id,
+                  birdId: mushroomOfTheDay.id,
                   source: "birdOfTheDay",
                   ...(birdOfTheDayIds.length > 0 && {
                     birdOfTheDayIds,

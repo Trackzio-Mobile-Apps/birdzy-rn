@@ -31,6 +31,7 @@ import { NavBackIcon, Text } from "../../../atoms";
 import { FONTS } from "../../../common/typography";
 import { APP_COLORS } from "../../../config/colors";
 import { HOME_STRINGS } from "../../../config/strings/home.strings";
+import { FLATLIST_CONFIG } from "../../../constants/appConstants";
 import { HIT_SLOP } from "../../../constants/uiConstants";
 import { getFreeAudioGalleryLimit } from "../../../services/session/audioGalleryLimit.service";
 import { ConfirmationModal, SearchBar, Modal } from "../../../molecules";
@@ -74,6 +75,10 @@ type LibraryTab = "identified" | "unknown";
 type SortMode = "newest" | "oldest" | "name";
 
 const strings = HOME_STRINGS.discovery.audioGallery;
+
+function AudioGallerySeparator() {
+  return <View style={styles.separator} />;
+}
 
 export const AudioGalleryScreen: React.FC = () => {
   const theme = useTheme();
@@ -129,6 +134,10 @@ export const AudioGalleryScreen: React.FC = () => {
       ];
       setIdentified(files.filter((file) => !!file.specimen?.specimenId));
       setUnknown(files.filter((file) => !file.specimen?.specimenId));
+      void soundRecordingService.prefetchMany(
+        files.map((file) => file.url).filter(Boolean),
+        8
+      );
     } catch (e) {
       if (requestId !== galleryRequestId.current) return;
       setError(e instanceof Error ? e.message : strings.loadError);
@@ -154,7 +163,7 @@ export const AudioGalleryScreen: React.FC = () => {
     }, [loadGallery])
   );
 
-  const togglePlay = async (file: BirdGalleryAudioFile) => {
+  const togglePlay = useCallback(async (file: BirdGalleryAudioFile) => {
     if (playingId === file.fileId) {
       setPlayingId(null);
       void soundRecordingService.stopPlayback();
@@ -170,7 +179,7 @@ export const AudioGalleryScreen: React.FC = () => {
     } catch {
       setPlayingId((current) => (current === file.fileId ? null : current));
     }
-  };
+  }, [playingId]);
 
   const openLibraryCrop = useCallback(
     async (file: BirdGalleryAudioFile, previewOnly = false) => {
@@ -215,25 +224,28 @@ export const AudioGalleryScreen: React.FC = () => {
     [cropping, navigation, playingId, showToast]
   );
 
-  const openPossibleMatches = (file: BirdGalleryAudioFile) => {
-    if (activeTab === "identified" && file.specimen?.specimenId) {
-      navigation.navigate("BirdDetails", {
-        mushroomId: file.specimen.specimenId,
-        source: "collection",
-        idType: "specimen",
-        specimenId: file.specimen.specimenId,
-      });
-      return;
-    }
-    // Unknown: compulsory 9/18/27s crop before analyze (including re-crop of saved clips).
-    void openLibraryCrop(file, true);
-  };
+  const openPossibleMatches = useCallback(
+    (file: BirdGalleryAudioFile) => {
+      if (activeTab === "identified" && file.specimen?.specimenId) {
+        navigation.navigate("BirdDetails", {
+          birdId: file.specimen.specimenId,
+          source: "collection",
+          idType: "specimen",
+          specimenId: file.specimen.specimenId,
+        });
+        return;
+      }
+      // Unknown: compulsory 9/18/27s crop before analyze (including re-crop of saved clips).
+      void openLibraryCrop(file, true);
+    },
+    [activeTab, navigation, openLibraryCrop]
+  );
 
-  const editUnknown = (file: BirdGalleryAudioFile) => {
+  const editUnknown = useCallback((file: BirdGalleryAudioFile) => {
     setCardMenu(null);
     setRecordingName(file.specimen?.commonName ?? "");
     setRenaming(file);
-  };
+  }, []);
 
   const confirmDelete = async () => {
     const file = pendingDelete;
@@ -363,6 +375,40 @@ export const AudioGalleryScreen: React.FC = () => {
     });
     return filtered;
   }, [activeTab, normalizedQuery, sort, sourceList]);
+
+  const renderGalleryItem = useCallback(
+    ({ item }: { item: BirdGalleryAudioFile }) => (
+      <AudioGalleryCard
+        item={item}
+        variant={activeTab}
+        isPlaying={playingId === item.fileId}
+        unknownTitle={strings.unknownClip}
+        myRecordingLabel={strings.myRecording}
+        matchLabel={strings.match}
+        matchesLabel={strings.matches}
+        onPlay={() => void togglePlay(item)}
+        onOpen={() => openPossibleMatches(item)}
+        onEdit={activeTab === "unknown" ? () => editUnknown(item) : undefined}
+        onDelete={
+          activeTab === "unknown" ? () => setPendingDelete(item) : undefined
+        }
+        onLongPress={
+          activeTab === "unknown"
+            ? (anchor) => setCardMenu({ item, anchor })
+            : undefined
+        }
+        highlighted={cardMenu?.item.fileId === item.fileId}
+      />
+    ),
+    [
+      activeTab,
+      playingId,
+      togglePlay,
+      openPossibleMatches,
+      editUnknown,
+      cardMenu?.item.fileId,
+    ]
+  );
 
   const emptyMessage = isLibraryEmpty
     ? null
@@ -537,35 +583,17 @@ export const AudioGalleryScreen: React.FC = () => {
         ) : (
           <FlatList
             data={listData}
+            extraData={playingId}
             keyExtractor={(item) => item.fileId}
-            renderItem={({ item }) => (
-              <AudioGalleryCard
-                item={item}
-                variant={activeTab}
-                isPlaying={playingId === item.fileId}
-                unknownTitle={strings.unknownClip}
-                myRecordingLabel={strings.myRecording}
-                matchLabel={strings.match}
-                matchesLabel={strings.matches}
-                onPlay={() => void togglePlay(item)}
-                onOpen={() => openPossibleMatches(item)}
-                onEdit={
-                  activeTab === "unknown" ? () => editUnknown(item) : undefined
-                }
-                onDelete={
-                  activeTab === "unknown"
-                    ? () => setPendingDelete(item)
-                    : undefined
-                }
-                onLongPress={
-                  activeTab === "unknown"
-                    ? (anchor) => setCardMenu({ item, anchor })
-                    : undefined
-                }
-                highlighted={cardMenu?.item.fileId === item.fileId}
-              />
-            )}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            renderItem={renderGalleryItem}
+            ItemSeparatorComponent={AudioGallerySeparator}
+            initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+            maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+            windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+            updateCellsBatchingPeriod={
+              FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD
+            }
+            removeClippedSubviews={FLATLIST_CONFIG.REMOVE_CLIPPED_SUBVIEWS}
             contentContainerStyle={[
               styles.listContent,
               {

@@ -390,7 +390,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             screen: "BirdDetails",
             params: {
               birdId: String(id),
-              mushroomId: String(id),
               source: "catalogue",
               // Legacy cross-tab recovery only; CameraStack opens use goBack.
               otherMatches: matchesRef.current,
@@ -409,7 +408,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       // process kills when opening details over a large capture.
       navigation.navigate("BirdDetails", {
         birdId: String(id),
-        mushroomId: String(id),
         source: "identification",
         fromOtherPossibleMatches: true,
         otherPossibleMatchesTitle: screenTitle,

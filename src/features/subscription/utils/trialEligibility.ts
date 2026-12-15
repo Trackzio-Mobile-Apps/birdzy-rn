@@ -115,13 +115,15 @@ export function logTrialEligibilityDebug(
     userHasConsumedTrial: decision.userHasConsumedTrial,
     shouldShowTrial: decision.shouldShowTrial,
   };
-  console.log("[IAP-DEBUG] user subscription state", {
-    productId: payload.productId,
-    userHasActiveSubscription: payload.userHasActiveSubscription,
-    userHasPreviouslyPurchased: payload.userHasPreviouslyPurchased,
-    userHasConsumedTrial: payload.userHasConsumedTrial,
-  });
-  console.log("[IAP-DEBUG] trial eligibility", payload);
+  if (__DEV__) {
+    console.log("[IAP-DEBUG] user subscription state", {
+      productId: payload.productId,
+      userHasActiveSubscription: payload.userHasActiveSubscription,
+      userHasPreviouslyPurchased: payload.userHasPreviouslyPurchased,
+      userHasConsumedTrial: payload.userHasConsumedTrial,
+    });
+    console.log("[IAP-DEBUG] trial eligibility", payload);
+  }
 }
 
 /** Keep the existing `hasUsedTrial` field current after a trial purchase. */

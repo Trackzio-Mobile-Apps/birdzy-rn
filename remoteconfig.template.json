@@ -146,6 +146,20 @@
       },
       "valueType": "NUMBER"
     },
+    "latestAppVersion": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Newest Birdzy store version (e.g. 1.2.0). Empty disables soft-update prompt.",
+      "valueType": "STRING"
+    },
+    "minimumAppVersion": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Force-update floor. Empty disables hard update.",
+      "valueType": "STRING"
+    },
     "freeUserDailyScanLimit": {
       "defaultValue": {
         "value": "2"

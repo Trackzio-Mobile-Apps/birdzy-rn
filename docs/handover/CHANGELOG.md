@@ -1,5 +1,92 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Audit P14/P15 dead aliases + commented crop waveform
+
+- Removed unused deprecated exports: `MushroomDetailsScreen`, `MushroomDetailsScrollSections`, `HomeMushroomCornerSection` (no remaining callers).
+- Removed commented waveform/`waveformPeaksFromColumns` blocks in `RecordedSoundPreview` / `SoundRecordingCropContent`.
+- Docs: this entry. Validation: prior `tsc --noEmit` clean; aliases had zero importers. Owner unassigned.
+
+## 2026-12-15 — Remaining leftovers / Feed A13–A15 / version / restore CTAs
+
+- Feed: trailing Firestore snapshot coalesce; posts/user posts `.limit(40)`; comments `.limit(80)`; reply listeners only while a thread is expanded (`subscribeToCommentReplies` + PostDetails merge).
+- Restored Bird Details “Record this bird's call” CTA and Identification Disclaimer popup (no longer product-hold commented).
+- Version: RC `latestAppVersion` / `minimumAppVersion` drive soft/hard update; `VersionUpdateModal` opens store URL; `APP_STORE_ID` / `PLAY_STORE_ID` env feed `appStoreConstants` (listing id value still blank until App Store Connect).
+- Wishlist: pre-strip known Specimen rejects (`flightPattern` `Mixed`) before fallback POST; sanitizer test extended.
+- Nav: catalogue/explore/collection/camera navigate params prefer `birdId`; `birdSpecimen.service` bridge export.
+- Source: `feed.service.ts`, PostDetails/CommentItem, BirdDetail* / BirdDetailsScreen, `version.store.ts`, `appStoreConstants.ts`, RootNavigator, remoteConfig + template, specimenEnumSanitizer, archetype.service, navigate call sites.
+- Docs: FLOWS, KNOWN_GAPS, ENVIRONMENT, this entry. Validation: `tsc --noEmit` clean; sanitizer Jest. Device FPS / live RC deploy / store purchase not run. Owner unassigned for backend enum + real iOS listing id.
+
+## 2026-12-15 — Explore / audio list performance pass
+
+- Explore map: `useShallow` store select; `React.memo` map view so collapsed location typing does not rebuild Mapbox; stable `selectionOverlay` + horizontal `getItemLayout`.
+- Explore filter results + View all area: sound play/prefetch + photo prefetch + stable `renderItem` (parity with `ExploreResultList`); memo `ExploreAreaCard`.
+- Audio gallery: `prefetchMany` after load, `useCallback` play/render, shared `FLATLIST_CONFIG`, stable separator.
+- Bird sounds / collection details: memo row, stable `renderItem`, `FLATLIST_CONFIG`.
+- Wishlist / My Birds grids: shared `FLATLIST_CONFIG` windowing.
+- Source: ExploreMap/Filter/Area screens + AreaCard; AudioGalleryScreen; BirdSoundsScreen; BirdSoundRow; CollectionDetailsScreen; WishlistScreen; MyBirdsScreen.
+- Docs: this entry + `KNOWN_GAPS` audit snapshot. Validation: `tsc --noEmit` after edits. Device FPS not measured. Owner unassigned.
+
+## 2026-12-15 — Leftover cleanup + release-log noise / Mapbox typing
+
+- Removed dead Collection **Add New Mineral** modal (never opened; FAB uses Create Collection sheet). Deleted unused `_handleSave` / modal styles / Card+Modal imports.
+- Guarded leftover production `console.log`/`warn` on auth rehydrate/login/forgot-password, Remote Config load/get, Catalogue auth-wait, and notification navigation fallback — keeps release JS quieter (perf-adjacent).
+- Fixed Explore map SymbolLayer `textFont` readonly-tuple TypeScript error (`string[]` for Mapbox style props).
+- Follow-up from leftovers audit: CreatePost unused `Images` import; notification API interceptors no longer log tokens/bodies in release; Feed pull-to-refresh restarts the Firestore subscription (A13); removed mineral `RockOfDayBanner` + `mushrooms.store` re-export barrel; stripped Catalogue dead Explore-banner comment block; gated/deduped `[IAP-DEBUG]` `console.*` where `log.*` already exists.
+- **Still open after later same-day follow-up:** mushroom module/filename renames; backend `flightPattern` Mixed enum; real iOS listing id value; ESLint warning backlog; device Mapbox FPS / store purchase.
+- Source: also [CreatePostScreen.tsx](../../src/features/feed/screens/CreatePostScreen.tsx), [notification.api.ts](../../src/services/api/features/notification.api.ts), [FeedScreen.tsx](../../src/features/feed/screens/FeedScreen.tsx), [CatalogueScreen.tsx](../../src/features/catalogue/screens/CatalogueScreen.tsx), IAP service/hooks/utils, banners index.
+- Docs: this entry; [KNOWN_GAPS](KNOWN_GAPS.md).
+- Validation: `tsc --noEmit` clean. Device FPS/heap not measured. Owner unassigned.
+
+## 2026-12-15 — Empty collection Add a bird opens Choose a Method
+
+- Empty collection **Add a bird** used to jump straight into photo identify. It now opens the same **Choose a Method** sheet as the Identify tab (Sound / Photo / Step-by-step). Wishlist empty CTA still goes to Catalogue.
+- Source: [CollectionDetailsScreen.tsx](../../src/features/collection/screens/CollectionDetailsScreen.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: not device-tested. Owner unassigned.
+
+## 2026-12-15 — Explore View all + single-bird selection card
+
+- Expanded map multi-bird **Birds in This Area** header has **View all** (Figma `8717:61293`). Tapping it opens `ExploreArea` — searchable 2-column grid of the current map selection with the same card sound control as Explore Results (play/prefetch via `useCatalogueCardSound`). A **single** bird (lone selection or tapping one photo pin in a cluster) shows the Figma `8717:61771` floating card (photo, Spotted now, names, wishlist, close) with purple pin chrome and no section header; multi-bird keeps a horizontal `ExploreAreaCard` row.
+- Source: [ExploreMapScreen.tsx](../../src/features/explore/screens/ExploreMapScreen.tsx), [ExploreAreaCard.tsx](../../src/features/explore/components/ExploreAreaCard.tsx), [ExploreAreaScreen.tsx](../../src/features/explore/screens/ExploreAreaScreen.tsx), [ExploreMapPin.tsx](../../src/features/explore/components/ExploreMapPin.tsx), [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx), [ExploreStack.tsx](../../src/navigation/ExploreStack.tsx), [types.ts](../../src/navigation/types.ts).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: explore map suites previously green; sound wiring matches Results. Device walkthrough not run. Owner unassigned.
+
+## 2026-12-15 — Enlarge Explore green cluster discs
+
+- Green activity discs looked too small on device. Shared ladder with Shroomzy/Plantzy raised to **36 → 48 → 60 → 72** (lone **36**); selected disc **72** px (keeps Figma purple fill/stroke). Zoom scaling unchanged.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md). Same sizes applied in Shroom-Ai and plant-app.
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). `python3 docs/handover/check_docs.py` passed. Device visual check not run. Owner unassigned.
+
+## 2026-12-15 — Faster bird sound tap-to-play
+
+- Audit: first-tap lag was expected for remote bird sounds because `soundRecording.service` downloads the full file to cache before `startPlayer` (streaming remote URLs was removed for Android reliability). Switching clips also waited for stop, then download, serially.
+- Fix: shared in-flight download promises; public `prefetch` / `prefetchMany`; warm cache from Bird Details / Bird Sounds (`useBirdSoundDurations`) and Catalogue / Search visible cards; overlap cache resolve with releasing the previous player on `play`.
+- Source: [soundRecording.service.ts](../../src/services/audio/soundRecording.service.ts), [useBirdSoundDurations.ts](../../src/features/collection/hooks/useBirdSoundDurations.ts), [useCatalogueCardSound.ts](../../src/features/catalogue/hooks/useCatalogueCardSound.ts), Catalogue/Search screens. Test: [soundPlayback.test.ts](../../__tests__/collection/soundPlayback.test.ts).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: `npx jest __tests__/collection/soundPlayback.test.ts __tests__/catalogue/cardSoundPlayback.test.tsx --runInBand --no-coverage` passed (2 suites / 16 tests). `python3 docs/handover/check_docs.py` passed. Cold first tap on a never-prefetched URL can still wait on network download; device acceptance open. Owner unassigned.
+
+## 2026-12-15 — Comment out “Record this bird's call” CTA
+
+- Temporarily disabled the Bird Details “Record this bird's call” CTA (`BirdRecordSoundCta` / `BirdRecordSoundCtaNav`) everywhere it appeared, including identification / Possible Matches details. Sounds list and View all remain when recordings exist; the empty-state record card is commented out for easy restore.
+- Source: [BirdDetailsScrollSections.tsx](../../src/features/collection/components/BirdDetailsScrollSections.tsx), [BirdDetailSections.tsx](../../src/features/collection/components/BirdDetailSections.tsx), [collection.strings.ts](../../src/config/strings/collection.strings.ts).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: Source change only; device check not run. Owner unassigned.
+
+## 2026-12-15 — Comment out identification disclaimer popup
+
+- Temporarily disabled the Identification Disclaimer (`IdentificationWarningPopup`) that appeared when opening bird details from identification / Possible Matches. Imports, first-seen focus check, and popup render in `BirdDetailsScreen` are commented out so details open without that modal; the popup component and storage helpers remain for easy restore.
+- Source: [BirdDetailsScreen.tsx](../../src/features/collection/screens/BirdDetailsScreen.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: Source change only; device check not run. Owner unassigned.
+
+## 2026-12-15 — Sound no-match full screen; Try Again analyzes in place
+
+- Sound no-match now stays on the dedicated `SoundNoMatch` screen (Figma `8890:125343` location off / `8890:125344` location on) instead of a popup. **Try Again** no longer navigates to `DiagnosisLoading`; it re-runs sound identify on the same screen (analyzing spinner/copy), and another empty result remains on `SoundNoMatch`. Matches still open Possible Matches. Diagnosis/crop `"noBird"` paths always route to `SoundNoMatch` (or Sound Identify when there is no recording), never a blank/`noBird` popup state. Sample card light styling aligned to Figma surface-secondary / 8px padding / 100px spectrogram.
+- Source: [SoundNoMatchScreen.tsx](../../src/features/camera/screens/SoundNoMatchScreen.tsx), [DiagnosisLoadingScreen.tsx](../../src/features/camera/screens/DiagnosisLoadingScreen.tsx), [useSoundIdentificationFlow.ts](../../src/features/camera/hooks/useSoundIdentificationFlow.ts), [SoundSampleCard.tsx](../../src/features/camera/components/SoundSampleCard.tsx).
+- Docs: [FLOWS](FLOWS.md).
+- Validation: No new TypeScript errors in the sound no-match files (`tsc` still reports unrelated Explore map `textFont` typing). `python3 docs/handover/check_docs.py` passed. Jest `__tests__/camera/classifySoundIdentifyError.test.ts` passed (1 suite / 3 tests). Device visual walkthrough not run; owner unassigned.
+
 ## 2026-12-15 — Explore counts on every disc and photo pins on every selection
 
 - Unclustered green discs now show **1**; clustered discs keep abbreviated counts. Selecting any group shows the count on the disc and a photo pin for **every** species in that selection (not only single-species taps). Same behavior applied in Shroomzy and Plantzy.

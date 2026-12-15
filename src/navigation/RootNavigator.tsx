@@ -927,10 +927,12 @@ export const RootNavigator: React.FC<RootNavigatorProps> = ({
         try {
           navigationRef.current.navigate(screen, params);
         } catch (navError) {
-          console.warn(
-            "Notification navigation failed, opening Home:",
-            navError
-          );
+          if (__DEV__) {
+            console.warn(
+              "Notification navigation failed, opening Home:",
+              navError
+            );
+          }
           // Fallback: open to Home
           navigationRef.current.navigate("MainTabs", {
             screen: "Home",
@@ -1094,8 +1096,15 @@ export const RootNavigator: React.FC<RootNavigatorProps> = ({
             isRequired={versionInfo.isUpdateRequired}
             updateNotes={versionInfo.updateNotes || []}
             onUpdate={() => {
-              // TODO: Open app store for update
-              setShowVersionUpdateModal(false);
+              const url =
+                versionInfo.updateUrl ||
+                require("../constants/appStoreConstants").getAppStoreUrl();
+              if (url) {
+                void Linking.openURL(url);
+              }
+              if (!versionInfo.isUpdateRequired) {
+                setShowVersionUpdateModal(false);
+              }
             }}
             onClose={() => {
               if (!versionInfo.isUpdateRequired) {
