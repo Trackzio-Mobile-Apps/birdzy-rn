@@ -154,12 +154,23 @@ test("cluster labels show point counts and circles keep their ground size", asyn
   await act(async () => {
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
   });
-  expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
+  const symbols = renderer.root.findAllByType(SymbolLayer);
+  expect(
+    symbols.find((node) => node.props.id === "explore-counts")!.props.style
+  ).toMatchObject({
     textField: ["get", "point_count_abbreviated"],
     textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
     textColor: "#FFFFFF",
     textAllowOverlap: true,
     textIgnorePlacement: true,
+  });
+  expect(
+    symbols.find((node) => node.props.id === "explore-point-counts")!.props
+      .style
+  ).toMatchObject({
+    textField: "1",
+    textColor: "#FFFFFF",
+    textAllowOverlap: true,
   });
   const circles = renderer.root.findAllByType(CircleLayer);
   expect(

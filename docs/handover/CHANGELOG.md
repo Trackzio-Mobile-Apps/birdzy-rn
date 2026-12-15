@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-15 — Explore counts on every disc and photo pins on every selection
+
+- Unclustered green discs now show **1**; clustered discs keep abbreviated counts. Selecting any group shows the count on the disc and a photo pin for **every** species in that selection (not only single-species taps). Same behavior applied in Shroomzy and Plantzy.
+- Source: [ExploreMapView.nativeMap.tsx](../../src/features/explore/components/ExploreMapView.nativeMap.tsx). Test: [ExploreMapMinimize.test.tsx](../../__tests__/explore/ExploreMapMinimize.test.tsx).
+- Docs: [FLOWS](FLOWS.md), [explore README](../../src/features/explore/README.md).
+- Validation: `npx jest __tests__/explore/ExploreMapMinimize.test.tsx --runInBand --no-coverage` passed (1 suite / 6 tests). Device visual check not run. Owner unassigned.
+
 ## 2026-12-15 — Explore selected style, disc size, counts and selection pin
 
 - Selected area matches Figma: fill `rgba(114, 84, 129, 0.20)` (`#725481` @ 0.2), stroke `#785284` 1px (was solid fill). Selected disc fixed at shared **63.82** px (no longer grows with green cluster size). Green activity ladder synced at **24 → 32 → 40 → 52** (lone **24**). Cluster labels use `point_count_abbreviated` with overlap. Single-species taps (including Mapbox clusters that still have `point_count`) show the photo pin again.

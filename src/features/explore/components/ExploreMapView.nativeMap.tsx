@@ -94,8 +94,7 @@ const CLUSTER_CIRCLE = {
 // Prefer Mapbox's abbreviated count (same as Shroomzy/Plantzy). DIN Offc Pro is
 // present on streets-v11 / dark-v10; Arial Unicode is the fallback so labels are
 // not dropped when a style is missing the primary face.
-const CLUSTER_TEXT = {
-  textField: ["get", "point_count_abbreviated"] as unknown as string,
+const COUNT_TEXT = {
   textFont: ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
   textSize: 12,
   textColor: "#FFFFFF",
@@ -104,6 +103,15 @@ const CLUSTER_TEXT = {
   textAllowOverlap: true,
   textIgnorePlacement: true,
   textPadding: 2,
+} as const;
+const CLUSTER_TEXT = {
+  ...COUNT_TEXT,
+  textField: ["get", "point_count_abbreviated"] as unknown as string,
+};
+/** Unclustered sightings still show "1" so every green disc has a count. */
+const POINT_COUNT_TEXT = {
+  ...COUNT_TEXT,
+  textField: "1",
 };
 const POINT_CIRCLE = {
   circleRadius: areaRadius(24),
@@ -215,6 +223,11 @@ const ExploreActivitySource = React.memo(function ExploreActivitySource({
         style={CLUSTER_TEXT}
       />
       <CircleLayer id="explore-points" filter={POINT_FILTER} style={POINT_CIRCLE} />
+      <SymbolLayer
+        id="explore-point-counts"
+        filter={POINT_FILTER}
+        style={POINT_COUNT_TEXT}
+      />
     </ShapeSource>
   );
 });
@@ -252,10 +265,9 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   const [highlight, setHighlight] = useState<SelectionDisc | null>(null);
   const [pending, setPending] = useState(false);
   const [excluded, setExcluded] = useState<Set<string | number>>(new Set());
-  const [selectedPin, setSelectedPin] = useState<{
-    birdsLifeId: string;
-    coordinate: [number, number];
-  } | null>(null);
+  const [selectedPins, setSelectedPins] = useState<
+    Array<{ birdsLifeId: string; coordinate: [number, number] }>
+  >([]);
   const [panelHeight, setPanelHeight] = useState(0);
   const selectedKey = useRef<string | null>(null);
   const selectionGeneration = useRef(0);
@@ -267,7 +279,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     selectedKey.current = null;
     setPending(false);
     setHighlight(null);
-    setSelectedPin(null);
+    setSelectedPins([]);
     setExcluded(new Set());
     selectionCallback.current?.(null);
   }, []);
@@ -330,7 +342,6 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       }),
     };
   }, [geoJSON, excluded, highlight]);
-  const pinUrl = selectedPin ? pinImages?.[selectedPin.birdsLifeId] : undefined;
   const onActivityPress = useCallback(
     async (event: OnPressEvent) => {
       const feature = event.features[0];
@@ -356,13 +367,22 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       setPending(true);
       const ids = new Set<string>();
       const leafIds = new Set<string | number>();
+      const speciesCoords = new Map<string, [number, number]>();
       const collect = (leaf: Feature) => {
         const leafId = featureKey(leaf.id);
         if (leafId != null) leafIds.add(leafId);
-        if (leaf.geometry?.type === "Point")
-          coordinates.push(leaf.geometry.coordinates);
+        const coords =
+          leaf.geometry?.type === "Point" ? leaf.geometry.coordinates : null;
+        if (coords && coords.length >= 2) {
+          coordinates.push(coords);
+        }
         const id = leaf.properties?.birdsLifeId;
-        if (typeof id === "string" && id) ids.add(id);
+        if (typeof id === "string" && id) {
+          ids.add(id);
+          if (coords && coords.length >= 2 && !speciesCoords.has(id)) {
+            speciesCoords.set(id, [coords[0], coords[1]]);
+          }
+        }
       };
       try {
         if (typeof count === "number" && tappedSource) {
@@ -387,21 +407,20 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           SELECTED_AREA_RADIUS_PX *
           metresPerPixel(latitude, savedCamera.current.zoomLevel);
         setPending(false);
-        // One species → photo pin (including Mapbox clusters with point_count).
-        // Several species → keep the count label on the disc.
-        const singleSpecies = speciesIds.length === 1;
+        // Count on every selection (unclustered sightings count as 1). Photo pin
+        // for every species in the selection — not only single-species taps.
         setHighlight({
           polygon: circlePolygon(coordinate, radiusMetres),
           center: coordinate,
           radiusMetres,
-          count:
-            !singleSpecies && typeof count === "number" ? count : null,
+          count: typeof count === "number" ? count : 1,
         });
         setExcluded(leafIds);
-        setSelectedPin(
-          singleSpecies
-            ? { birdsLifeId: speciesIds[0], coordinate }
-            : null
+        setSelectedPins(
+          speciesIds.map((birdsLifeId) => ({
+            birdsLifeId,
+            coordinate: speciesCoords.get(birdsLifeId) ?? coordinate,
+          }))
         );
         selectionCallback.current?.(
           speciesIds.length ? speciesIds : null,
@@ -523,15 +542,17 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               </View>
             </MarkerView>
           )}
-          {highlight && selectedPin && (
-            <MarkerView
-              coordinate={selectedPin.coordinate}
-              anchor={{ x: 0.5, y: 1 }}
-              allowOverlap
-            >
-              <ExploreMapPin imageUrl={pinUrl} />
-            </MarkerView>
-          )}
+          {highlight &&
+            selectedPins.map((pin) => (
+              <MarkerView
+                key={pin.birdsLifeId}
+                coordinate={pin.coordinate}
+                anchor={{ x: 0.5, y: 1 }}
+                allowOverlap
+              >
+                <ExploreMapPin imageUrl={pinImages?.[pin.birdsLifeId]} />
+              </MarkerView>
+            ))}
           {center && (
             <PointAnnotation
               id="explore-location"
