@@ -58,12 +58,6 @@ export const CATEGORIES = {
   WATER_BIRDS: "Water birds",
   THREATENED: "Threatened",
   SOARING: "Soaring",
-  /** @deprecated Mushroom tabs — kept for route compat */
-  EDIBLE: "Edible",
-  INEDIBLE: "Inedible",
-  TOXIC: "Toxic",
-  PSYCHOACTIVE: "Psychoactive",
-  ON_WOOD: "On wood",
 } as const;
 
 /** Rock personality and legacy home category flows — off for Birdzy. */
@@ -75,8 +69,31 @@ export const COLLECTION_LIMITS = {
   MAX_ITEMS_PER_COLLECTION: 100,
 } as const;
 
+const readFreeTierLimit = (
+  key: "freeCollectionLimit" | "freeSpecimenLimit" | "freeSoundClipLimit",
+  fallback: number
+): number => {
+  try {
+    const value = getRemoteConfigValue(key);
+    return typeof value === "number" && value >= 0 ? value : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+/** Fallback when Remote Config is unavailable. */
+export const FREE_COLLECTION_LIMIT_FALLBACK = 2;
+
 /** Free users can create this many user-created collections (Identified/Wishlist/Owned not counted). Backend returns 403 when exceeded. */
-export const FREE_COLLECTION_LIMIT = 2;
+export function getFreeCollectionLimit(): number {
+  return readFreeTierLimit(
+    "freeCollectionLimit",
+    FREE_COLLECTION_LIMIT_FALLBACK
+  );
+}
+
+/** @deprecated Use getFreeCollectionLimit() — reads Remote Config when initialized. */
+export const FREE_COLLECTION_LIMIT = FREE_COLLECTION_LIMIT_FALLBACK;
 
 /**
  * Backend/system collection names — do not count toward {@link FREE_COLLECTION_LIMIT}.
@@ -94,11 +111,22 @@ export function isUserCreatedCollectionName(name: string): boolean {
   );
 }
 
-/** Free users can add this many specimens in total across all collections. Backend returns 403 when exceeded; we check before calling specimen/add to show upgrade sheet without calling API. */
-export const FREE_SPECIMEN_LIMIT = 100;
+/** Fallback when Remote Config is unavailable. */
+export const FREE_SPECIMEN_LIMIT_FALLBACK = 50;
 
-/** Free users can store this many clips in the sound recording gallery. */
-export const FREE_AUDIO_GALLERY_LIMIT = 20;
+/** Free users can add this many birds in total across all collections. The client shows the upgrade sheet at this count before specimen/add. */
+export function getFreeSpecimenLimit(): number {
+  return readFreeTierLimit("freeSpecimenLimit", FREE_SPECIMEN_LIMIT_FALLBACK);
+}
+
+/** @deprecated Use getFreeSpecimenLimit() — reads Remote Config when initialized. */
+export const FREE_SPECIMEN_LIMIT = FREE_SPECIMEN_LIMIT_FALLBACK;
+
+/** Fallback when Remote Config is unavailable (see audioGalleryLimit.service + freeSoundClipLimit). */
+export const FREE_AUDIO_GALLERY_LIMIT_FALLBACK = 20;
+
+/** @deprecated Use getFreeAudioGalleryLimit() in audioGalleryLimit.service — reads Remote Config. */
+export const FREE_AUDIO_GALLERY_LIMIT = FREE_AUDIO_GALLERY_LIMIT_FALLBACK;
 
 /** Special collection targets in Add to Collection flow (identified / wishlist flags on specimen/add). */
 export const ADD_TO_COLLECTION_IDS = {

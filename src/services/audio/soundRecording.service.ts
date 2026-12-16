@@ -88,6 +88,8 @@ class SoundRecordingService {
   private playbackListeners = new Set<
     (progress: SoundPlaybackProgress | null) => void
   >();
+  /** Shared remote→cache downloads so prefetch and play do not race. */
+  private downloadPromises = new Map<string, Promise<string>>();
 
   async ensureMicrophonePermission(): Promise<boolean> {
     const current = await checkMicrophonePermission();
@@ -207,34 +209,89 @@ class SoundRecordingService {
     };
   }
 
+  private cachePathForRemote(uri: string): string {
+    const ext = inferAudioExtension(uri);
+    return `${RNFS.CachesDirectoryPath}/bird-audio-${hashString(uri)}.${ext}`;
+  }
+
+  private async ensureCachedRemoteUri(trimmed: string): Promise<string> {
+    const localPath = this.cachePathForRemote(trimmed);
+    const inFlight = this.downloadPromises.get(trimmed);
+    if (inFlight) return inFlight;
+
+    const download = (async () => {
+      try {
+        if (await RNFS.exists(localPath)) {
+          const stat = await RNFS.stat(localPath);
+          if (Number(stat.size) > 0) {
+            return toPlayableFileUri(localPath);
+          }
+        }
+        const res = await RNFS.downloadFile({
+          fromUrl: trimmed,
+          toFile: localPath,
+        }).promise;
+        if (
+          res.statusCode >= 200 &&
+          res.statusCode < 300 &&
+          (await RNFS.exists(localPath))
+        ) {
+          const stat = await RNFS.stat(localPath);
+          if (Number(stat.size) > 0) return toPlayableFileUri(localPath);
+        }
+        await RNFS.unlink(localPath).catch(() => undefined);
+      } catch {
+        await RNFS.unlink(localPath).catch(() => undefined);
+      }
+      // Remote MediaPlayer.prepare() has no app deadline. A failed cache download
+      // must surface to the card hook instead of streaming the original URL.
+      throw soundPlaybackError("Bird sound could not be downloaded");
+    })();
+
+    this.downloadPromises.set(trimmed, download);
+    try {
+      return await download;
+    } finally {
+      if (this.downloadPromises.get(trimmed) === download) {
+        this.downloadPromises.delete(trimmed);
+      }
+    }
+  }
+
   private async resolvePlayableUri(uri: string): Promise<string> {
     const trimmed = uri.trim();
     if (!isRemoteAudioUri(trimmed)) return toPlayableFileUri(trimmed);
+    return this.ensureCachedRemoteUri(trimmed);
+  }
 
-    const ext = inferAudioExtension(trimmed);
-    const localPath = `${RNFS.CachesDirectoryPath}/bird-audio-${hashString(trimmed)}.${ext}`;
+  /**
+   * Warm the disk cache for remote bird sounds so the first tap can start
+   * without waiting on a full download. Local URIs are no-ops.
+   */
+  async prefetch(uri: string): Promise<boolean> {
+    const trimmed = uri?.trim();
+    if (!trimmed) return false;
+    if (!isRemoteAudioUri(trimmed)) return true;
     try {
-      if (await RNFS.exists(localPath)) {
-        const stat = await RNFS.stat(localPath);
-        if (Number(stat.size) > 0) {
-          return toPlayableFileUri(localPath);
-        }
-      }
-      const res = await RNFS.downloadFile({
-        fromUrl: trimmed,
-        toFile: localPath,
-      }).promise;
-      if (res.statusCode >= 200 && res.statusCode < 300 && (await RNFS.exists(localPath))) {
-        const stat = await RNFS.stat(localPath);
-        if (Number(stat.size) > 0) return toPlayableFileUri(localPath);
-      }
-      await RNFS.unlink(localPath).catch(() => undefined);
+      await this.ensureCachedRemoteUri(trimmed);
+      return true;
     } catch {
-      await RNFS.unlink(localPath).catch(() => undefined);
+      return false;
     }
-    // Remote MediaPlayer.prepare() has no app deadline. A failed cache download
-    // must surface to the card hook instead of streaming the original URL.
-    throw soundPlaybackError("Bird sound could not be downloaded");
+  }
+
+  /** Fire-and-forget prefetch for the first N remote URLs (details / catalogue). */
+  prefetchMany(uris: string[], limit = 4): void {
+    const seen = new Set<string>();
+    let queued = 0;
+    for (const uri of uris) {
+      if (queued >= limit) break;
+      const trimmed = typeof uri === "string" ? uri.trim() : "";
+      if (!trimmed || seen.has(trimmed) || !isRemoteAudioUri(trimmed)) continue;
+      seen.add(trimmed);
+      queued += 1;
+      void this.prefetch(trimmed);
+    }
   }
 
   private startPlayerOrThrow(uri: string): Promise<string> {
@@ -266,11 +323,15 @@ class SoundRecordingService {
     this.rangeSeekAttempts = 0;
     this.rangeSeekInFlight = false;
     this.rangeStopIssued = false;
-    if (this.playerHeld) {
-      await this.releasePlayer();
-    }
+    // Overlap cache download with stopping the previous clip so a switch
+    // does not wait for release then download serially.
+    const release = this.playerHeld
+      ? this.releasePlayer()
+      : Promise.resolve();
+    const playableUriPromise = this.resolvePlayableUri(uri);
+    await release;
     if (session !== this.playbackSession) return;
-    const playableUri = await this.resolvePlayableUri(uri);
+    const playableUri = await playableUriPromise;
     if (session !== this.playbackSession) return;
     this.playerHeld = true;
     try {

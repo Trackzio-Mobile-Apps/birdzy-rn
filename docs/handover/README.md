@@ -26,6 +26,8 @@ The handover is complete only when an incoming owner can run, explain, test, rel
 - [docs/API_CORE.md](../API_CORE.md)
 - [docs/API_DOMAIN_MAPPING.md](../API_DOMAIN_MAPPING.md)
 - [docs/sound-recording-device-qa.md](../sound-recording-device-qa.md)
+- [docs/prd-coverage-2026-12-10.md](../prd-coverage-2026-12-10.md)
+- [Identification result screens (product DOCX)](../product/Identification-Result-Screens-Product.docx) — backend fields → frontend sections
 - [src/features/explore/README.md](../../src/features/explore/README.md)
 
 ## Documentation freshness
@@ -39,3 +41,7 @@ Run `python3 docs/handover/check_docs.py` from the repository root after updatin
 ## Firebase security handoff
 
 See [the reusable Firebase security and release brief](../NATURE_APPS_FIREBASE_UPGRADE_PLAN.md) for the issue, affected product areas, required upgrades, acceptance checks and Cursor/Claude prompts.
+
+## OTA adoption plan
+
+[Birdzy OTA updates](../OTA_UPDATES.md) links the existing all-app KT developer/product guides and records the proposed integration and release checks. No OTA client is currently declared in the inspected Birdzy package manifest.

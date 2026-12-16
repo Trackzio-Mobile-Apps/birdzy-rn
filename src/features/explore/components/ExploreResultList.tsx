@@ -17,7 +17,10 @@ import { useTheme } from "../../../hooks/useTheme";
 import { ExploreFastPhoto } from "./ExploreFastPhoto";
 import { prefetchExplorePhotos } from "../services/exploreImages";
 import { useExploreWishlist } from "../useExploreWishlist";
-import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
+import {
+  prefetchCatalogueCardSounds,
+  useCatalogueCardSound,
+} from "../../catalogue/hooks/useCatalogueCardSound";
 
 export const EXPLORE_LIST_WINDOW = {
   initialNumToRender: 3,
@@ -116,11 +119,14 @@ export const ExploreResultList: React.FC<Props> = ({
         token.index == null ? [] : [token.index]
       );
       if (!indexes.length) return;
-      prefetchExplorePhotos(
-        cardsRef.current
-          .slice(Math.min(...indexes), Math.max(...indexes) + 3)
-          .map((card) => card.defaultImageUrl || card.imageUrls?.[0])
+      const nearby = cardsRef.current.slice(
+        Math.min(...indexes),
+        Math.max(...indexes) + 3
       );
+      prefetchExplorePhotos(
+        nearby.map((card) => card.defaultImageUrl || card.imageUrls?.[0])
+      );
+      prefetchCatalogueCardSounds(nearby, 8);
     }
   ).current;
   const { playingId, toggleSound } = useCatalogueCardSound();

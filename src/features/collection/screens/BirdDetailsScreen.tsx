@@ -176,8 +176,8 @@ import { toAnalyticsSource } from "../../../services/analytics/analyticsParams";
 import {
   COLLECTION_LIMITS,
   ADD_TO_COLLECTION_IDS,
-  FREE_COLLECTION_LIMIT,
-  FREE_SPECIMEN_LIMIT,
+  getFreeCollectionLimit,
+  getFreeSpecimenLimit,
   isUserCreatedCollectionName,
 } from "../../../constants/appConstants";
 import { useStrings } from "../../../hooks/useStrings";
@@ -765,7 +765,7 @@ export const BirdDetailsScreen: React.FC = () => {
         const userCreatedCount = (res.data || []).filter(
           (c) => !defaultNames.includes(c.name)
         ).length;
-        if (userCreatedCount >= FREE_COLLECTION_LIMIT) {
+        if (userCreatedCount >= getFreeCollectionLimit()) {
           closePickers();
           setCollectionLimitSheetType("collection");
           setShowCollectionLimitSheet(true);
@@ -3038,7 +3038,7 @@ export const BirdDetailsScreen: React.FC = () => {
                     { pageNo: 0, pageSize: 1 }
                   );
                   const totalSpecimens = res.pagination?.totalCount ?? 0;
-                  if (totalSpecimens >= FREE_SPECIMEN_LIMIT) {
+                  if (totalSpecimens >= getFreeSpecimenLimit()) {
                     setShowAddToAnotherCollectionSheet(false);
                     setCollectionLimitSheetType("collectionAlt");
                     setShowCollectionLimitSheet(true);
@@ -3119,7 +3119,7 @@ export const BirdDetailsScreen: React.FC = () => {
               const userCreatedCount = (res.data || []).filter(
                 (c) => !defaultNames.includes(c.name)
               ).length;
-              if (userCreatedCount >= FREE_COLLECTION_LIMIT) {
+              if (userCreatedCount >= getFreeCollectionLimit()) {
                 logCollectionUiGate(
                   "mushroom_details_add_sheet_create_new_blocked",
                   {
@@ -3345,7 +3345,7 @@ export const BirdDetailsScreen: React.FC = () => {
                     { pageNo: 0, pageSize: 1 }
                   );
                   const totalSpecimens = res.pagination?.totalCount ?? 0;
-                  if (totalSpecimens >= FREE_SPECIMEN_LIMIT) {
+                  if (totalSpecimens >= getFreeSpecimenLimit()) {
                     setShowAddToCollectionSheet(false);
                     setCollectionLimitSheetType("collectionAlt");
                     setShowCollectionLimitSheet(true);
@@ -3941,7 +3941,6 @@ export const BirdDetailsScreen: React.FC = () => {
 };
 
 /** @deprecated Use BirdDetailsScreen */
-export const MushroomDetailsScreen = BirdDetailsScreen;
 
 const styles = StyleSheet.create({
   container: {

@@ -196,20 +196,16 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
             if (blurTimer.current) clearTimeout(blurTimer.current);
             dirty.current = true;
             cancel();
-            // Focus keeps the place label; the first typed/pasted edit starts a
-            // fresh query instead of appending onto the committed label.
-            setQuery((current) =>
-              current === selectedLabel && value.startsWith(current)
-                ? value.slice(current.length)
-                : value
-            );
+            // The field stays an editor: the current place remains until the
+            // user changes it or taps ✕.
+            setQuery(value);
           }}
           onFocus={() => {
             if (blurTimer.current) clearTimeout(blurTimer.current);
             focused.current = true;
             onBeginEditing?.();
             setIsFocused(true);
-            // Keep the current label visible until the user edits or taps ✕.
+            // Keep the current label visible, with ✕, until the user edits.
           }}
           onBlur={() => {
             blurTimer.current = setTimeout(() => {

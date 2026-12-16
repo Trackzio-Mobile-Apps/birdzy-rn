@@ -25,7 +25,6 @@ import {
   SoundIdentifyRetryableErrorModal,
 } from "../components/BirdSoundErrorModals";
 import { RecordedSoundPreview } from "../components/RecordedSoundPreview";
-// import { waveformPeaksFromColumns } from "../utils/waveformPeaks";
 import {
   MAX_SOUND_IDENTIFY_SECONDS,
   meetsMinRecordingDuration,
@@ -181,10 +180,6 @@ export function SoundRecordingCropContent({
       : locationOn
       ? CAMERA_STRINGS.location.detectingLocation
       : copy.noLocation;
-  // const peaks = useMemo(
-  //   () => waveformPeaksFromColumns(spectrogramColumns),
-  //   [spectrogramColumns]
-  // );
   const [previewing, setPreviewing] = useState(false);
   const [resumeFromSec, setResumeFromSec] = useState<number | null>(null);
   const playStartedAtMsRef = useRef<number | null>(null);

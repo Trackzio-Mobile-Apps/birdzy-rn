@@ -28,7 +28,7 @@ This map is derived from the current source tree. A folder or screen declaration
 - [src/features/quiz](../../src/features/quiz) — Interactive knowledge/learning content.
 - [src/features/rate-us](../../src/features/rate-us) — Rating request timing and feedback UI.
 - [src/features/settings](../../src/features/settings) — Profile, appearance, legal, support and account actions.
-- [src/features/subscription](../../src/features/subscription) — Store products, purchase, restore and entitlement state.
+- [src/features/subscription](../../src/features/subscription) — Store products, purchase, restore and entitlement state. Paywall pack UI and trial/subscribe CTA copy live in [post-auth-onboarding](../../src/features/post-auth-onboarding) (`PostAuthHorizontalPlanCard`, `getSubscriptionCtaLabel`).
 - [src/features/theme](../../src/features/theme) — Theme preference, tokens and startup appearance.
 - [src/features/version](../../src/features/version) — Version checks and app-update presentation.
 

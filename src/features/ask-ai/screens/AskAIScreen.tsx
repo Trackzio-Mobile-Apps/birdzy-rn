@@ -5,7 +5,18 @@
 
 import { AppImage } from "@/components/AppImage";
 import React, { useState, useRef, useEffect } from "react";
-import { View, StyleSheet, FlatList, TouchableOpacity, TextInput, Keyboard, Platform, Animated, Dimensions, type KeyboardEvent } from "react-native";
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  Keyboard,
+  Platform,
+  Animated,
+  Dimensions,
+  type KeyboardEvent,
+} from "react-native";
 import { showAlert } from "../../../store/alert.store";
 import { LimitReachedBottomSheet } from "../../../molecules/Modal";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -25,7 +36,12 @@ import { FONTS } from "../../../common/typography";
 import { aiService } from "../../../services";
 import { getApiErrorReason } from "../../../services/api/errors";
 import { AskAIStackParamList } from "../../../navigation/types";
-import { Images, UploadIconSvg, AskAiCameraIconSvg, AskAiSendIconSvg } from "../../../assets";
+import {
+  Images,
+  UploadIconSvg,
+  AskAiCameraIconSvg,
+  AskAiSendIconSvg,
+} from "../../../assets";
 import { LoadingImage } from "../../../components/LoadingImage";
 import { ACCENT_COLORS, UI_COLORS } from "../../../constants/colorConstants";
 import { FEATURE_USAGE_KEYS } from "../../../constants/storageConstants";
@@ -42,8 +58,13 @@ import {
   launchIosGalleryImage,
   usesIosPhpPickerGallery,
 } from "../../camera/iosGallerySelection";
-import { AskAIScreenBackground, AskAIEmptyState, type AskAiPromptItem } from "../components";
+import {
+  AskAIScreenBackground,
+  AskAIEmptyState,
+  type AskAiPromptItem,
+} from "../components";
 import { AI_CROPPER_OPTIONS } from "../../../constants/imagePipeline.constants";
+import { createAskAiSendQueue } from "../utils/sendQueue";
 import { formatBirdPhotoReply } from "../utils/birdPhotoReply";
 import { ASK_AI_STRINGS } from "../../../config/strings/ask-ai.strings";
 
@@ -59,7 +80,7 @@ const SEND_BUTTON_SIZE = 48;
 const MEDIA_ICON_SIZE = 20;
 const SEND_ICON_SIZE = 24;
 
-const ASK_AI_DAILY_LIMIT = 5;
+const ASK_AI_DAILY_LIMIT = 1;
 const ASK_AI_DATE_KEY = FEATURE_USAGE_KEYS.ASK_AI_DATE;
 const ASK_AI_COUNT_KEY = FEATURE_USAGE_KEYS.ASK_AI_COUNT;
 
@@ -172,6 +193,7 @@ export const AskAIScreen: React.FC = () => {
   const [photosBlocked, setPhotosBlocked] = useState(false);
   const [inputText, setInputText] = useState("");
   const [isAiTyping, setIsAiTyping] = useState(false);
+  const enqueueSend = useRef(createAskAiSendQueue()).current;
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -240,52 +262,53 @@ export const AskAIScreen: React.FC = () => {
     if (!initialMessage || initialMessageProcessedRef.current) return;
     initialMessageProcessedRef.current = true;
 
-    const sendInitialMessage = async () => {
-      if (await blockIfAskAiLimitReached()) return;
+    const sendInitialMessage = () =>
+      enqueueSend(async () => {
+        if (await blockIfAskAiLimitReached()) return;
 
-      analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
-        source: "initial",
-      });
-      const userMessage: Message = {
-        id: Date.now().toString(),
-        text: initialMessage,
-        isUser: true,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, userMessage]);
-      setIsAiTyping(true);
-
-      try {
-        const aiResponse = await requestAskAiReply({
-          assistant,
-          message: initialMessage,
+        analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
+          source: "initial",
         });
-        if (!isPremium) await incrementAskAiUsage();
-        analyticsService.logEvent(EVENTS.ask_ai_response_success);
-        setIsAiTyping(false);
-        const aiMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: aiResponse,
-          isUser: false,
+        const userMessage: Message = {
+          id: Date.now().toString(),
+          text: initialMessage,
+          isUser: true,
           timestamp: new Date(),
         };
-        setMessages((prev) => [...prev, aiMessage]);
-      } catch (error) {
-        console.error("AI chat failed:", error);
-        analyticsService.logEvent(EVENTS.ask_ai_response_fail);
-        setIsAiTyping(false);
-        const errorMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: "Sorry, I encountered an error. Please try again.",
-          isUser: false,
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, errorMessage]);
-      }
-    };
+        setMessages((prev) => [...prev, userMessage]);
+        setIsAiTyping(true);
+
+        try {
+          const aiResponse = await requestAskAiReply({
+            assistant,
+            message: initialMessage,
+          });
+          if (!isPremium) await incrementAskAiUsage();
+          analyticsService.logEvent(EVENTS.ask_ai_response_success);
+          setIsAiTyping(false);
+          const aiMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            text: aiResponse,
+            isUser: false,
+            timestamp: new Date(),
+          };
+          setMessages((prev) => [...prev, aiMessage]);
+        } catch (error) {
+          console.error("AI chat failed:", error);
+          analyticsService.logEvent(EVENTS.ask_ai_response_fail);
+          setIsAiTyping(false);
+          const errorMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            text: "Sorry, I encountered an error. Please try again.",
+            isUser: false,
+            timestamp: new Date(),
+          };
+          setMessages((prev) => [...prev, errorMessage]);
+        }
+      });
 
     sendInitialMessage();
-  }, [route.params?.initialMessage, assistant, navigation, isPremium]);
+  }, [route.params?.initialMessage, assistant, navigation, isPremium, enqueueSend]);
 
   useEffect(() => {
     const selectedImageUri = route.params?.selectedImageUri;
@@ -302,65 +325,67 @@ export const AskAIScreen: React.FC = () => {
   const sendTextMessage = async (
     text: string,
     source?: "input" | "suggestion"
-  ) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
+  ) =>
+    enqueueSend(async () => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
 
-    if (await blockIfAskAiLimitReached()) return;
+      if (await blockIfAskAiLimitReached()) return;
 
-    analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
-      has_image: "false",
-      ...(source === "suggestion" ? { source: "suggestion" } : {}),
+      analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
+        has_image: "false",
+        ...(source === "suggestion" ? { source: "suggestion" } : {}),
+      });
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        text: trimmed,
+        isUser: true,
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, userMessage]);
+      setIsAiTyping(true);
+
+      try {
+        const aiResponse = await Promise.race([
+          requestAskAiReply({ assistant, message: trimmed }),
+          new Promise<string>((_, reject) =>
+            setTimeout(
+              () =>
+                reject(new Error("AI request timed out. Please try again.")),
+              35000
+            )
+          ),
+        ]);
+        if (!isPremium) await incrementAskAiUsage();
+        analyticsService.logEvent(EVENTS.ask_ai_response_success);
+        setIsAiTyping(false);
+        const aiMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          text: aiResponse,
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } catch (error) {
+        console.error("AI chat failed:", error);
+        analyticsService.logEvent(EVENTS.ask_ai_response_fail);
+        setIsAiTyping(false);
+        const errorMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          text:
+            error instanceof Error && error.message
+              ? error.message
+              : "Sorry, I encountered an error. Please try again.",
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+      }
     });
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      text: trimmed,
-      isUser: true,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setIsAiTyping(true);
-
-    try {
-      const aiResponse = await Promise.race([
-        requestAskAiReply({ assistant, message: trimmed }),
-        new Promise<string>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("AI request timed out. Please try again.")),
-            35000
-          )
-        ),
-      ]);
-      if (!isPremium) await incrementAskAiUsage();
-      analyticsService.logEvent(EVENTS.ask_ai_response_success);
-      setIsAiTyping(false);
-      const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: aiResponse,
-        isUser: false,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, aiMessage]);
-    } catch (error) {
-      console.error("AI chat failed:", error);
-      analyticsService.logEvent(EVENTS.ask_ai_response_fail);
-      setIsAiTyping(false);
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text:
-          error instanceof Error && error.message
-            ? error.message
-            : "Sorry, I encountered an error. Please try again.",
-        isUser: false,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    }
-  };
 
   const handleSend = async () => {
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || isAiTyping) return;
     const currentInput = inputText;
     setInputText("");
     await sendTextMessage(currentInput);
@@ -389,69 +414,71 @@ export const AskAIScreen: React.FC = () => {
 
   const IMAGE_PICKER_OPTIONS = AI_CROPPER_OPTIONS;
 
-  const sendImageFromUri = async (imageUri: string) => {
-    if (await blockIfAskAiLimitReached()) return;
+  const sendImageFromUri = (imageUri: string) =>
+    enqueueSend(async () => {
+      if (await blockIfAskAiLimitReached()) return;
 
-    analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
-      has_image: "true",
+      analyticsService.logEvent(EVENTS.ask_ai_message_sent, {
+        has_image: "true",
+      });
+      const imageMessage: Message = {
+        id: Date.now().toString(),
+        text: "",
+        isUser: true,
+        timestamp: new Date(),
+        image: true,
+        imageUri,
+      };
+      setMessages((prev) => [...prev, imageMessage]);
+      setIsAiTyping(true);
+
+      try {
+        const aiResponse = await Promise.race([
+          requestAskAiReply({
+            assistant,
+            message: isGotBittenAssistant
+              ? ASK_AI_STRINGS.gotBittenImagePrompt
+              : "What can you tell me about this?",
+            imageUris: [imageUri],
+          }),
+          new Promise<string>((_, reject) =>
+            setTimeout(
+              () =>
+                reject(new Error("AI request timed out. Please try again.")),
+              35000
+            )
+          ),
+        ]);
+        if (!isPremium) await incrementAskAiUsage();
+        analyticsService.logEvent(EVENTS.ask_ai_response_success, {
+          type: "image",
+        });
+        const aiMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          text: aiResponse,
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } catch (err) {
+        console.error("AI image analysis failed:", err);
+        analyticsService.logEvent(EVENTS.ask_ai_response_fail, {
+          type: "image",
+        });
+        const errMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          text:
+            err instanceof Error && err.message
+              ? err.message
+              : "Sorry, I couldn't process that image. Please try again.",
+          isUser: false,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errMessage]);
+      } finally {
+        setIsAiTyping(false);
+      }
     });
-    const imageMessage: Message = {
-      id: Date.now().toString(),
-      text: "",
-      isUser: true,
-      timestamp: new Date(),
-      image: true,
-      imageUri,
-    };
-    setMessages((prev) => [...prev, imageMessage]);
-    setIsAiTyping(true);
-
-    try {
-      const aiResponse = await Promise.race([
-        requestAskAiReply({
-          assistant,
-          message: isGotBittenAssistant
-            ? ASK_AI_STRINGS.gotBittenImagePrompt
-            : "What can you tell me about this?",
-          imageUris: [imageUri],
-        }),
-        new Promise<string>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("AI request timed out. Please try again.")),
-            35000
-          )
-        ),
-      ]);
-      if (!isPremium) await incrementAskAiUsage();
-      analyticsService.logEvent(EVENTS.ask_ai_response_success, {
-        type: "image",
-      });
-      const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: aiResponse,
-        isUser: false,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, aiMessage]);
-    } catch (err) {
-      console.error("AI image analysis failed:", err);
-      analyticsService.logEvent(EVENTS.ask_ai_response_fail, {
-        type: "image",
-      });
-      const errMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text:
-          err instanceof Error && err.message
-            ? err.message
-            : "Sorry, I couldn't process that image. Please try again.",
-        isUser: false,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errMessage]);
-    } finally {
-      setIsAiTyping(false);
-    }
-  };
 
   const openGalleryAndSendImage = async () => {
     Keyboard.dismiss();
@@ -580,8 +607,8 @@ export const AskAIScreen: React.FC = () => {
                   ? styles.userMessageTextDark
                   : styles.aiMessageTextDark
                 : item.isUser
-                  ? { color: colors.onPrimary }
-                  : undefined,
+                ? { color: colors.onPrimary }
+                : undefined,
             ]}
           >
             {item.text}
@@ -761,10 +788,13 @@ export const AskAIScreen: React.FC = () => {
                       opacity: inputText.trim() ? 1 : 0.45,
                     },
                   ]}
-                  disabled={!inputText.trim()}
+                  disabled={!inputText.trim() || isAiTyping}
                   activeOpacity={0.7}
                 >
-                  <AskAiSendIconSvg width={SEND_ICON_SIZE} height={SEND_ICON_SIZE} />
+                  <AskAiSendIconSvg
+                    width={SEND_ICON_SIZE}
+                    height={SEND_ICON_SIZE}
+                  />
                 </TouchableOpacity>
               </View>
             </View>

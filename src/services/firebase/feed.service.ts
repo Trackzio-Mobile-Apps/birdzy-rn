@@ -63,6 +63,82 @@ const COMMUNITY_RULES_DOC = "communityRules";
 const COMMUNITY_RULES_AGREED_FIELD = "is_agreed";
 const COMMUNITY_RULES_AGREED_AT_FIELD = "agreedAt";
 
+/** Bound real-time feed queries (A15). */
+const FEED_POSTS_PAGE_SIZE = 40;
+const FEED_COMMENTS_PAGE_SIZE = 80;
+/** Coalesce rapid Firestore snapshots; always flush the latest (A13 trailing). */
+const FEED_SNAPSHOT_DEBOUNCE_MS = 300;
+
+type FeedReplyRow = {
+  id: string;
+  userName: string;
+  userAvatar?: string;
+  content: string;
+  timestamp: string;
+  likes: number;
+  isLiked?: boolean;
+  isMyReply?: boolean;
+};
+
+type FeedCommentRow = {
+  id: string;
+  userName: string;
+  userAvatar?: string;
+  content: string;
+  timestamp: string;
+  likes: number;
+  isLiked?: boolean;
+  isMyComment?: boolean;
+  replies?: FeedReplyRow[];
+};
+
+/**
+ * Leading+trailing snapshot coalesce: process immediately when outside the window;
+ * otherwise keep the newest snapshot and flush once the window elapses.
+ */
+function createTrailingSnapshotGate<T>(
+  debounceMs: number,
+  process: (value: T) => void
+): { push: (value: T) => void; dispose: () => void } {
+  let lastFlushAt = 0;
+  let pending: T | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const flushPending = () => {
+    timer = null;
+    if (pending == null) return;
+    const value = pending;
+    pending = null;
+    lastFlushAt = Date.now();
+    process(value);
+  };
+
+  return {
+    push(value: T) {
+      const now = Date.now();
+      if (now - lastFlushAt >= debounceMs) {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        pending = null;
+        lastFlushAt = now;
+        process(value);
+        return;
+      }
+      pending = value;
+      if (!timer) {
+        timer = setTimeout(flushPending, debounceMs - (now - lastFlushAt));
+      }
+    },
+    dispose() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pending = null;
+    },
+  };
+}
+
 export interface FeedNotificationPayload {
   type: "like" | "comment" | "follow";
   actorUserId: string;
@@ -229,31 +305,27 @@ class FeedService {
       onError?.(new Error("Firebase is not available"));
       return () => {};
     }
-    let lastUpdate = 0;
-    const DEBOUNCE_MS = 300; // Debounce updates to max once per 300ms
+
+    const gate = createTrailingSnapshotGate(
+      FEED_SNAPSHOT_DEBOUNCE_MS,
+      (snapshot: FirebaseFirestoreTypes.QuerySnapshot) => {
+        const posts = snapshot.docs
+          .map((doc) => this.documentToPost(doc, currentUserId))
+          .filter((p): p is Post => p != null);
+        callback(posts);
+        analyticsService.logEvent(EVENTS.posts_viewed, {
+          post_count: posts.length,
+        });
+      }
+    );
 
     const unsubscribe = this.getFirestore()
       .collection(this.COLLECTION)
       .orderBy("createdAt", "desc")
+      .limit(FEED_POSTS_PAGE_SIZE)
       .onSnapshot(
         (snapshot) => {
-          const now = Date.now();
-          // Debounce rapid updates to prevent UI blocking on Android
-          if (now - lastUpdate < DEBOUNCE_MS) {
-            return;
-          }
-          lastUpdate = now;
-
-          const posts = snapshot.docs
-            .map((doc) => this.documentToPost(doc, currentUserId))
-            .filter((p): p is Post => p != null);
-          callback(posts);
-
-          if (now - lastUpdate >= 1000) {
-            analyticsService.logEvent(EVENTS.posts_viewed, {
-              post_count: posts.length,
-            });
-          }
+          gate.push(snapshot);
         },
         (error) => {
           if (__DEV__) {
@@ -266,7 +338,10 @@ class FeedService {
         }
       );
 
-    return unsubscribe;
+    return () => {
+      gate.dispose();
+      unsubscribe();
+    };
   }
 
   /**
@@ -491,146 +566,58 @@ class FeedService {
   }
 
   /**
-   * Subscribe to comments for a post. Callback receives Comment[] with replies (id, userName, content, timestamp, likes, isLiked, isMyComment, replies[]).
+   * Subscribe to top-level comments for a post (bounded). Replies are not fan-out
+   * subscribed here — use `subscribeToCommentReplies` when a thread is expanded (A15).
    */
   subscribeToComments(
     postId: string,
     currentUserId: string | undefined,
-    callback: (
-      comments: Array<{
-        id: string;
-        userName: string;
-        userAvatar?: string;
-        content: string;
-        timestamp: string;
-        likes: number;
-        isLiked?: boolean;
-        isMyComment?: boolean;
-        replies?: Array<{
-          id: string;
-          userName: string;
-          userAvatar?: string;
-          content: string;
-          timestamp: string;
-          likes: number;
-          isLiked?: boolean;
-          isMyReply?: boolean;
-        }>;
-      }>
-    ) => void
+    callback: (comments: FeedCommentRow[]) => void
   ): () => void {
     if (!isFirebaseInitialized()) {
       callback([]);
       return () => {};
     }
-    const firestore = this.getFirestore();
-    const commentsRef = firestore
+    const commentsRef = this.getFirestore()
       .collection(this.COLLECTION)
       .doc(postId)
       .collection("comments");
 
-    const repliesByCommentId = new Map<
-      string,
-      Array<{
-        id: string;
-        userName: string;
-        userAvatar?: string;
-        content: string;
-        timestamp: string;
-        likes: number;
-        isLiked?: boolean;
-        isMyReply?: boolean;
-      }>
-    >();
-
-    let latestCommentDocs: FirebaseFirestoreTypes.DocumentSnapshot[] = [];
-
-    const pushCommentsWithReplies = () => {
-      const comments = latestCommentDocs.map((doc) => {
-        const data = doc.data() as {
-          userId: string;
-          userName: string;
-          userAvatar?: string;
-          content: string;
-          likes: string[];
-          createdAt: FirebaseFirestoreTypes.Timestamp;
-        };
-        const likes = data.likes || [];
-        return {
-          id: doc.id,
-          userName: data.userName ?? "User",
-          userAvatar: data.userAvatar,
-          content: data.content ?? "",
-          timestamp: this.formatTimestamp(data.createdAt),
-          likes: likes.length,
-          isLiked: currentUserId ? likes.includes(currentUserId) : false,
-          isMyComment: currentUserId ? data.userId === currentUserId : false,
-          replies: repliesByCommentId.get(doc.id) ?? [],
-        };
-      });
-      callback(comments);
-    };
-
-    const unsubReplies = new Map<string, () => void>();
+    const gate = createTrailingSnapshotGate(
+      FEED_SNAPSHOT_DEBOUNCE_MS,
+      (snapshot: FirebaseFirestoreTypes.QuerySnapshot) => {
+        const comments = snapshot.docs.map((doc) => {
+          const data = doc.data() as {
+            userId: string;
+            userName: string;
+            userAvatar?: string;
+            content: string;
+            likes: string[];
+            createdAt: FirebaseFirestoreTypes.Timestamp;
+          };
+          const likes = data.likes || [];
+          return {
+            id: doc.id,
+            userName: data.userName ?? "User",
+            userAvatar: data.userAvatar,
+            content: data.content ?? "",
+            timestamp: this.formatTimestamp(data.createdAt),
+            likes: likes.length,
+            isLiked: currentUserId ? likes.includes(currentUserId) : false,
+            isMyComment: currentUserId ? data.userId === currentUserId : false,
+            replies: [] as FeedReplyRow[],
+          };
+        });
+        callback(comments);
+      }
+    );
 
     const unsubscribeComments = commentsRef
       .orderBy("createdAt", "asc")
+      .limit(FEED_COMMENTS_PAGE_SIZE)
       .onSnapshot(
         (snapshot) => {
-          const docs = snapshot.docs;
-          latestCommentDocs = docs;
-          pushCommentsWithReplies();
-
-          const seenIds = new Set(docs.map((d) => d.id));
-          unsubReplies.forEach((unsub, commentId) => {
-            if (!seenIds.has(commentId)) {
-              unsub();
-              unsubReplies.delete(commentId);
-              repliesByCommentId.delete(commentId);
-            }
-          });
-
-          docs.forEach((doc) => {
-            if (unsubReplies.has(doc.id)) return;
-            const commentId = doc.id;
-            const repliesRef = commentsRef.doc(commentId).collection("replies");
-            const unsub = repliesRef.orderBy("createdAt", "asc").onSnapshot(
-              (replySnap) => {
-                const replyList = replySnap.docs.map((rd) => {
-                  const d = rd.data() as {
-                    userId: string;
-                    userName: string;
-                    userAvatar?: string;
-                    content: string;
-                    likes: string[];
-                    createdAt: FirebaseFirestoreTypes.Timestamp;
-                  };
-                  const likes = d.likes || [];
-                  return {
-                    id: rd.id,
-                    userName: d.userName ?? "User",
-                    userAvatar: d.userAvatar,
-                    content: d.content ?? "",
-                    timestamp: this.formatTimestamp(d.createdAt),
-                    likes: likes.length,
-                    isLiked: currentUserId
-                      ? likes.includes(currentUserId)
-                      : false,
-                    isMyReply: currentUserId
-                      ? d.userId === currentUserId
-                      : false,
-                  };
-                });
-                repliesByCommentId.set(commentId, replyList);
-                pushCommentsWithReplies();
-              },
-              () => {
-                repliesByCommentId.set(commentId, []);
-                pushCommentsWithReplies();
-              }
-            );
-            unsubReplies.set(commentId, unsub);
-          });
+          gate.push(snapshot);
         },
         (error) => {
           if (__DEV__) {
@@ -641,10 +628,76 @@ class FeedService {
       );
 
     return () => {
+      gate.dispose();
       unsubscribeComments();
-      unsubReplies.forEach((u) => u());
-      unsubReplies.clear();
-      repliesByCommentId.clear();
+    };
+  }
+
+  /**
+   * Live replies for one comment — subscribe only while that thread is expanded.
+   */
+  subscribeToCommentReplies(
+    postId: string,
+    commentId: string,
+    currentUserId: string | undefined,
+    callback: (replies: FeedReplyRow[]) => void
+  ): () => void {
+    if (!isFirebaseInitialized()) {
+      callback([]);
+      return () => {};
+    }
+
+    const mapReplyDocs = (
+      docs: FirebaseFirestoreTypes.QueryDocumentSnapshot[]
+    ): FeedReplyRow[] =>
+      docs.map((rd) => {
+        const d = rd.data() as {
+          userId: string;
+          userName: string;
+          userAvatar?: string;
+          content: string;
+          likes: string[];
+          createdAt: FirebaseFirestoreTypes.Timestamp;
+        };
+        const likes = d.likes || [];
+        return {
+          id: rd.id,
+          userName: d.userName ?? "User",
+          userAvatar: d.userAvatar,
+          content: d.content ?? "",
+          timestamp: this.formatTimestamp(d.createdAt),
+          likes: likes.length,
+          isLiked: currentUserId ? likes.includes(currentUserId) : false,
+          isMyReply: currentUserId ? d.userId === currentUserId : false,
+        };
+      });
+
+    const gate = createTrailingSnapshotGate(
+      FEED_SNAPSHOT_DEBOUNCE_MS,
+      (snapshot: FirebaseFirestoreTypes.QuerySnapshot) => {
+        callback(mapReplyDocs(snapshot.docs));
+      }
+    );
+
+    const unsubscribe = this.getFirestore()
+      .collection(this.COLLECTION)
+      .doc(postId)
+      .collection("comments")
+      .doc(commentId)
+      .collection("replies")
+      .orderBy("createdAt", "asc")
+      .onSnapshot(
+        (snapshot) => {
+          gate.push(snapshot);
+        },
+        () => {
+          callback([]);
+        }
+      );
+
+    return () => {
+      gate.dispose();
+      unsubscribe();
     };
   }
 
@@ -1086,26 +1139,25 @@ class FeedService {
       onError?.(new Error("Firebase is not available"));
       return () => {};
     }
-    let lastUpdate = 0;
-    const DEBOUNCE_MS = 300; // Debounce updates to max once per 300ms
+
+    const gate = createTrailingSnapshotGate(
+      FEED_SNAPSHOT_DEBOUNCE_MS,
+      (snapshot: FirebaseFirestoreTypes.QuerySnapshot) => {
+        const posts = snapshot.docs
+          .map((doc) => this.documentToPost(doc, currentUserId))
+          .filter((p): p is Post => p != null);
+        callback(posts);
+      }
+    );
 
     const unsubscribe = this.getFirestore()
       .collection(this.COLLECTION)
       .where("userId", "==", userId)
       .orderBy("createdAt", "desc")
+      .limit(FEED_POSTS_PAGE_SIZE)
       .onSnapshot(
         (snapshot) => {
-          const now = Date.now();
-          // Debounce rapid updates to prevent UI blocking on Android
-          if (now - lastUpdate < DEBOUNCE_MS) {
-            return;
-          }
-          lastUpdate = now;
-
-          const posts = snapshot.docs
-            .map((doc) => this.documentToPost(doc, currentUserId))
-            .filter((p): p is Post => p != null);
-          callback(posts);
+          gate.push(snapshot);
         },
         (error) => {
           if (__DEV__) {
@@ -1115,7 +1167,10 @@ class FeedService {
         }
       );
 
-    return unsubscribe;
+    return () => {
+      gate.dispose();
+      unsubscribe();
+    };
   }
 
   /**

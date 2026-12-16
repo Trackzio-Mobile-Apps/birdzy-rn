@@ -375,17 +375,22 @@ export function getSubscriptionCtaLabel(options: {
   const hasPrice = hasRealStorePrice(priceDisplay);
   const trialDays = getDefaultTrialDays(duration, selectedPlan.trialDays);
 
+  // Figma 8015:111514 — trial available CTA
   if (trialDays > 0) {
     return `Get ${trialDays} Days Free Trial`;
   }
   if (duration === "week") {
     return "Continue";
   }
-  if (hasPrice && duration === "year") {
-    return `Subscribe for ${priceDisplay}/year`;
-  }
-  if (hasPrice && duration === "month") {
-    return `Subscribe for ${priceDisplay}/month`;
+  // Figma 8015:111604 — no trial: "Subscribe for $5/year" (compact store price)
+  if (hasPrice && (duration === "year" || duration === "month")) {
+    const parsed = parsePriceDisplay(priceDisplay!);
+    const priceLabel = formatPlanCardPrimaryPrice(
+      parsed.amount,
+      parsed.suffix,
+      duration
+    );
+    return `Subscribe for ${priceLabel}`;
   }
 
   return "Continue";

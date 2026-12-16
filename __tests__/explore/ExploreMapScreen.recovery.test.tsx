@@ -1,3 +1,6 @@
+jest.mock("../../src/features/explore/components/ExploreAreaCard", () => ({
+  ExploreAreaCard: "AreaCard",
+}));
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 let mockFocused = true;

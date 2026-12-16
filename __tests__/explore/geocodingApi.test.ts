@@ -9,6 +9,8 @@ jest.mock("../../src/utils/locationDebug", () => ({
 }));
 import {
   formatGeocodingLabel,
+  formatMapboxPlaceLabel,
+  reverseGeocodeAddress,
   searchAddressSuggestions,
 } from "../../src/features/explore/utils/geocodingApi";
 const fetchMock = jest.fn();
@@ -60,6 +62,9 @@ test("uses configured Mapbox when the separate geocoding key is absent, mapping 
   const [url, options] = fetchMock.mock.calls[0];
   expect(url).toContain("api.mapbox.com/search/geocode/v6/forward?");
   expect(url).toContain("q=Chennai");
+  expect(url).toContain("neighborhood");
+  expect(url).toContain("locality");
+  expect(url).toContain("address");
   expect(options.headers.Authorization).toBeUndefined();
 });
 test("rejects malformed coordinates and does not cache temporary Mapbox results", async () => {
@@ -100,6 +105,63 @@ test("provider failures are surfaced instead of appearing as no matches", async 
     expect(pending).rejects.toThrow("Unable to search locations"),
     jest.advanceTimersByTimeAsync(10000),
   ]);
+});
+
+test("mapbox labels keep the area when a city is also returned", () => {
+  expect(
+    formatMapboxPlaceLabel({
+      feature_type: "neighborhood",
+      name: "Indiranagar",
+      context: {
+        neighborhood: { name: "Indiranagar" },
+        place: { name: "Bengaluru" },
+        region: { name: "Karnataka" },
+      },
+    })
+  ).toBe("Indiranagar, Bengaluru, Karnataka");
+  expect(
+    formatMapboxPlaceLabel({
+      feature_type: "place",
+      name: "Bengaluru",
+      context: { region: { name: "Karnataka" } },
+    })
+  ).toBe("Bengaluru, Karnataka");
+});
+
+test("reverse lookup prefers a neighborhood over the city", async () => {
+  fetchMock.mockResolvedValue(
+    response({
+      features: [
+        {
+          properties: {
+            feature_type: "place",
+            name: "Bengaluru",
+            context: {
+              place: { name: "Bengaluru" },
+              region: { name: "Karnataka" },
+            },
+          },
+        },
+        {
+          properties: {
+            feature_type: "neighborhood",
+            name: "Indiranagar",
+            context: {
+              neighborhood: { name: "Indiranagar" },
+              place: { name: "Bengaluru" },
+              region: { name: "Karnataka" },
+            },
+          },
+        },
+      ],
+    })
+  );
+  const pending = reverseGeocodeAddress(12.97, 77.64);
+  await jest.advanceTimersByTimeAsync(10000);
+  expect(await pending).toBe("Indiranagar, Bengaluru, Karnataka");
+  const [url] = fetchMock.mock.calls[0];
+  expect(url).toContain("neighborhood");
+  expect(url).toContain("limit=5");
 });
 
 test("place labels include the neighborhood with the city and region", () => {

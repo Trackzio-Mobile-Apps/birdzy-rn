@@ -1,3 +1,7 @@
+jest.mock("../../src/features/catalogue/hooks/useCatalogueCardSound", () => ({
+  prefetchCatalogueCardSounds: jest.fn(),
+  useCatalogueCardSound: () => ({ playingId: null, toggleSound: jest.fn() }),
+}));
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { FlatList } from "react-native";

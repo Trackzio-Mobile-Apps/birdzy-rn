@@ -51,7 +51,6 @@ export const AddToCollectionBottomSheet: React.FC<
         type="addToCollection"
         payload={{
           birdId: resolvedBirdId,
-          mushroomId: resolvedBirdId,
           onConfirm,
           onRequestCreateNew,
           refreshTrigger,

@@ -266,13 +266,15 @@ function logStoreTrialStateDebug(
   selected: SelectedAndroidSubscriptionOffer | null
 ): void {
   const productId = (product.id as string | undefined) ?? "unknown";
-  console.log("[IAP-DEBUG] store trial state", {
+  if (__DEV__) {
+    console.log("[IAP-DEBUG] store trial state", {
     productId,
     isTrial: selected?.isTrial ?? false,
     trialDays: selected?.trialDays ?? 0,
     basePlanId: selected?.basePlanId ?? null,
     offerId: selected?.offerId ?? null,
-  });
+    });
+  }
 }
 
 export function logAndroidSubscriptionOfferSelectionDebug(
@@ -289,12 +291,15 @@ export function logAndroidSubscriptionOfferSelectionDebug(
     context?.offers ?? collectNormalizedAndroidSubscriptionOffers(product);
   const sourceCounts = countRawAndroidSubscriptionOfferSources(product);
 
-  console.log("[IAP-DEBUG] subscription offer sources", sourceCounts);
+  if (__DEV__) {
+    console.log("[IAP-DEBUG] subscription offer sources", sourceCounts);
+  }
 
   for (const offer of offers) {
     const first = offer.phases[0];
     const offerIsTrial = isFirstPhaseFreeTrial(offer.phases);
-    console.log("[IAP-DEBUG] subscription offer candidate", {
+    if (__DEV__) {
+      console.log("[IAP-DEBUG] subscription offer candidate", {
       productId,
       basePlanId: offer.basePlanId,
       offerId: offer.offerId,
@@ -308,31 +313,35 @@ export function logAndroidSubscriptionOfferSelectionDebug(
       isTrial: offerIsTrial,
       trialDays: offerIsTrial ? trialDaysFromOfferFirstPhase(offer.phases) : 0,
       pricingPhaseCount: offer.phases.length,
-    });
+      });
+    }
   }
 
   const trialOffers =
     context?.trialOffers ??
     offers.filter((o) => isFirstPhaseFreeTrial(o.phases));
   if (offers.length > 0 && trialOffers.length === 0) {
-    console.warn("[IAP-DEBUG] NO TRIAL OFFER DETECTED", {
+    if (__DEV__) {
+      console.warn("[IAP-DEBUG] NO TRIAL OFFER DETECTED", {
       productId,
       offerCount: offers.length,
       offers: offers.map((offer) => {
-        const first = offer.phases[0];
-        return {
-          basePlanId: offer.basePlanId,
-          offerId: offer.offerId,
-          firstPhasePriceMicros: first?.priceAmountMicros ?? null,
-          firstPhaseBillingPeriod: first?.billingPeriod ?? null,
-          isTrial: isFirstPhaseFreeTrial(offer.phases),
-        };
+      const first = offer.phases[0];
+      return {
+      basePlanId: offer.basePlanId,
+      offerId: offer.offerId,
+      firstPhasePriceMicros: first?.priceAmountMicros ?? null,
+      firstPhaseBillingPeriod: first?.billingPeriod ?? null,
+      isTrial: isFirstPhaseFreeTrial(offer.phases),
+      };
       }),
-    });
+      });
+    }
   }
 
   if (selected) {
-    console.log("[IAP-DEBUG] SELECTED OFFER", {
+    if (__DEV__) {
+      console.log("[IAP-DEBUG] SELECTED OFFER", {
       productId,
       basePlanId: selected.basePlanId,
       offerId: selected.offerId,
@@ -340,7 +349,8 @@ export function logAndroidSubscriptionOfferSelectionDebug(
       trialDays: selected.trialDays,
       hasOfferToken: Boolean(selected.offerToken),
       selectionReason: context?.selectionReason ?? null,
-    });
+      });
+    }
   } else {
     console.warn("[IAP-DEBUG] SELECTED OFFER none", { productId });
   }

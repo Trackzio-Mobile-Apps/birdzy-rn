@@ -45,6 +45,8 @@ export interface Reply {
 export interface CommentItemProps {
   comment: Comment;
   onReply?: (commentId: string) => void;
+  /** Start a live replies listener when the thread is expanded (lazy; A15). */
+  onLoadReplies?: (commentId: string) => void;
   onLike?: (commentId: string) => void;
   onOptions?: (commentId: string, isMyComment: boolean) => void;
   onReplyLike?: (commentId: string, replyId: string) => void;
@@ -66,6 +68,7 @@ export interface CommentItemProps {
 export const CommentItem: React.FC<CommentItemProps> = ({
   comment,
   onReply,
+  onLoadReplies,
   onLike,
   onOptions,
   onReplyLike,
@@ -93,10 +96,11 @@ export const CommentItem: React.FC<CommentItemProps> = ({
 
   useEffect(() => {
     if (isReplying) {
+      onLoadReplies?.(comment.id);
       setShowReplies(true);
       setTimeout(() => inlineReplyRef.current?.focus(), 100);
     }
-  }, [isReplying]);
+  }, [isReplying, comment.id, onLoadReplies]);
 
   const toggleReplies = () => {
     if (repliesVisible) {
@@ -104,6 +108,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
       if (isReplying) onReply?.(comment.id);
       return;
     }
+    onLoadReplies?.(comment.id);
     if (!hasReplies) {
       onReply?.(comment.id);
       setShowReplies(true);

@@ -33,6 +33,7 @@ import { BIRD_ARCHETYPE_FILTER_DEFAULTS } from "../../constants/birdFilterDefaul
 import {
   isSpecimenEnumValidationError,
   parseRejectedEnumValues,
+  stripKnownSpecimenEnumRejects,
   stripRejectedEnumValues,
 } from "./specimenEnumSanitizer";
 
@@ -288,6 +289,7 @@ class ArchetypeService {
       archetypeId,
       { isIdentified: false, isWishlisted: true }
     );
+    payload = stripKnownSpecimenEnumRejects(payload).payload;
     let rejected = parseRejectedEnumValues(firstErrorMessage);
 
     for (let attempt = 1; attempt <= 5; attempt += 1) {

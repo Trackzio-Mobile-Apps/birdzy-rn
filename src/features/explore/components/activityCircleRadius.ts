@@ -10,38 +10,44 @@ type Expression = readonly unknown[];
  * Pixel radius at `zoom` for a circle whose designed size is `designedPixels`
  * at {@link ACTIVITY_CIRCLE_REFERENCE_ZOOM}.
  *
- * Below that zoom the radius follows the map scale (each level halves the
- * ground a pixel covers), so the circle keeps the same ground area. At and
- * above it the radius stays at the designed size, so a close view keeps a
- * readable marker instead of painting the screen.
+ * Below that zoom the radius follows the map scale, and never drops below
+ * 3 dp. At and above it the radius stays at the designed size.
  */
 export function activityCirclePixels(
   designedPixels: number,
   zoom: number
 ): number {
   if (zoom >= ACTIVITY_CIRCLE_REFERENCE_ZOOM) return designedPixels;
-  return designedPixels * 2 ** (zoom - ACTIVITY_CIRCLE_REFERENCE_ZOOM);
+  return Math.max(
+    3,
+    designedPixels * 2 ** (zoom - ACTIVITY_CIRCLE_REFERENCE_ZOOM)
+  );
 }
 
 /**
  * Mapbox paint expression for {@link activityCirclePixels}.
- * `["zoom"]` has to be the input of this top-level interpolate.
+ * `["zoom"]` has to be the input of this top-level interpolate. The 3 dp
+ * floor is a stop on that interpolate.
  * `designedPixels` may itself be an expression, such as a step on point count.
  */
 export function activityCircleRadius(
   designedPixels: number | Expression
 ): unknown[] {
-  const atZoom0 =
+  const atZoom = (zoom: number) =>
     typeof designedPixels === "number"
-      ? activityCirclePixels(designedPixels, 0)
-      : ["*", designedPixels, 2 ** -ACTIVITY_CIRCLE_REFERENCE_ZOOM];
+      ? activityCirclePixels(designedPixels, zoom)
+      : [
+          "max",
+          3,
+          ["*", designedPixels, 2 ** (zoom - ACTIVITY_CIRCLE_REFERENCE_ZOOM)],
+        ];
   return [
     "interpolate",
     ["exponential", 2],
     ["zoom"],
-    0,
-    atZoom0,
-    ACTIVITY_CIRCLE_REFERENCE_ZOOM,
-    designedPixels,
+    ...Array.from({ length: ACTIVITY_CIRCLE_REFERENCE_ZOOM + 1 }, (_, zoom) => [
+      zoom,
+      atZoom(zoom),
+    ]).flat(),
   ];
 }

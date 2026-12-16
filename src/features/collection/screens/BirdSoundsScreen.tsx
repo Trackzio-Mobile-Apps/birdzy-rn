@@ -14,6 +14,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { NavBackIcon, Text } from "../../../atoms";
 import { FONTS } from "../../../common/typography";
 import { COLLECTION_STRINGS } from "../../../config/strings/collection.strings";
+import { FLATLIST_CONFIG } from "../../../constants/appConstants";
 import { HIT_SLOP } from "../../../constants/uiConstants";
 import { spacing } from "../../../design-system/spacing";
 import { useTheme } from "../../../hooks/useTheme";
@@ -22,6 +23,7 @@ import { soundRecordingService } from "../../../services/audio/soundRecording.se
 import { BirdSoundRow } from "../components/BirdSoundRow";
 import { buildBirdSoundListItems } from "../utils/birdSoundListItems";
 import { useBirdSoundDurations } from "../hooks/useBirdSoundDurations";
+import type { BirdSoundListItem } from "../utils/birdSoundListItems";
 
 type Route = RouteProp<CollectionStackParamList, "BirdSounds">;
 type Nav = NativeStackNavigationProp<CollectionStackParamList, "BirdSounds">;
@@ -98,6 +100,26 @@ export const BirdSoundsScreen: React.FC = () => {
     [playingId]
   );
 
+  const renderItem = useCallback(
+    ({ item }: { item: BirdSoundListItem }) => (
+      <BirdSoundRow
+        item={item}
+        isPlaying={playingId === item.id}
+        onPress={() => void togglePlay(item.id, item.url)}
+        surfaceSecondary={surfaceSecondary}
+        textPrimary={textPrimary}
+        textSecondary={textSecondary}
+      />
+    ),
+    [
+      playingId,
+      togglePlay,
+      surfaceSecondary,
+      textPrimary,
+      textSecondary,
+    ]
+  );
+
   return (
     <View style={[styles.root, { backgroundColor: surfacePrimary }]}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -123,22 +145,21 @@ export const BirdSoundsScreen: React.FC = () => {
 
         <FlatList
           data={items}
+          extraData={playingId}
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: Math.max(insets.bottom, spacing[5]) },
           ]}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <BirdSoundRow
-              item={item}
-              isPlaying={playingId === item.id}
-              onPress={() => void togglePlay(item.id, item.url)}
-              surfaceSecondary={surfaceSecondary}
-              textPrimary={textPrimary}
-              textSecondary={textSecondary}
-            />
-          )}
+          initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+          maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+          windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+          updateCellsBatchingPeriod={
+            FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD
+          }
+          removeClippedSubviews={FLATLIST_CONFIG.REMOVE_CLIPPED_SUBVIEWS}
+          renderItem={renderItem}
         />
       </SafeAreaView>
     </View>

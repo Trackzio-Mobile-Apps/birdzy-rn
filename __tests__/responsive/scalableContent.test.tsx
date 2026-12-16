@@ -94,8 +94,10 @@ test("sound recordings retain the full title and metadata without scaling opt-ou
   );
   labels.forEach((node) => {
     expect(node.props.allowFontScaling).not.toBe(false);
-    expect(node.props.numberOfLines).toBeUndefined();
   });
+  // Figma 8890:175751 keeps duration on the title row (right); title/meta may ellipsize.
+  const durationNode = labels.find((node) => node.props.children === "01:30");
+  expect(durationNode?.props.numberOfLines).toBeUndefined();
   await act(async () => tree.root.findByType(TouchableOpacity).props.onPress());
   expect(onPress).toHaveBeenCalledTimes(1);
 });

@@ -326,16 +326,19 @@ export const useAuthStore = create<AuthState>()(
             error: null,
           });
           // Filterable debug log (does not print token)
-
-          console.log("[AUTH_STORE]", "login success", {
-            hasToken:
-              typeof result.token === "string" && result.token.length > 0,
-            tokenLen:
-              typeof result.token === "string" ? result.token.length : null,
-            tokenLast4:
-              typeof result.token === "string" ? result.token.slice(-4) : null,
-            userId: result.user?.id,
-          });
+          if (__DEV__) {
+            console.log("[AUTH_STORE]", "login success", {
+              hasToken:
+                typeof result.token === "string" && result.token.length > 0,
+              tokenLen:
+                typeof result.token === "string" ? result.token.length : null,
+              tokenLast4:
+                typeof result.token === "string"
+                  ? result.token.slice(-4)
+                  : null,
+              userId: result.user?.id,
+            });
+          }
           await AsyncStorage.setItem(APP_LOGS_TOOLTIP_ELIGIBLE_KEY, "true");
           get().schedulePostLoginProfileRefresh();
           analyticsService.logEvent(EVENTS.login, { type_of_login: "email" });
@@ -1343,17 +1346,21 @@ export const useAuthStore = create<AuthState>()(
           );
           // Do NOT clear state on hydration error — avoids random logouts from transient storage/parse issues.
         } else {
-          console.log("[AUTH_STORE]", "rehydrated", {
-            hasUser: !!state?.user,
-            hasToken:
-              typeof state?.token === "string" && state.token.length > 0,
-            tokenLen:
-              typeof state?.token === "string" ? state.token.length : null,
-            tokenLast4:
-              typeof state?.token === "string" ? state.token.slice(-4) : null,
-            isAuthenticated: state?.isAuthenticated,
-            isGuest: !!state?.user?.isGuest,
-          });
+          if (__DEV__) {
+            console.log("[AUTH_STORE]", "rehydrated", {
+              hasUser: !!state?.user,
+              hasToken:
+                typeof state?.token === "string" && state.token.length > 0,
+              tokenLen:
+                typeof state?.token === "string" ? state.token.length : null,
+              tokenLast4:
+                typeof state?.token === "string"
+                  ? state.token.slice(-4)
+                  : null,
+              isAuthenticated: state?.isAuthenticated,
+              isGuest: !!state?.user?.isGuest,
+            });
+          }
           // On every app start: refresh token so session is valid.
           // Non-guest: GET /auth/refresh-auth-token. Guest: POST /auth/guest-login with guestId (same endpoint as login).
           const hasToken =

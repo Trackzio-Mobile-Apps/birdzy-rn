@@ -10,7 +10,7 @@ import {
 } from "../../features/subscription/subscription.store";
 import { useAuthStore } from "../../features/auth/auth.store";
 import { useAppLogsStore } from "../../features/app-logs/app-logs.store";
-import { FREE_COLLECTION_LIMIT } from "../../constants/appConstants";
+import { getFreeCollectionLimit } from "../../constants/appConstants";
 
 const LOG_PREFIX = "[CollectionLimit]";
 
@@ -37,7 +37,7 @@ export function logCollectionUiGate(
   useAppLogsStore.getState().info(`${LOG_PREFIX} ${phase}`, {
     gate: "frontend",
     ...meta,
-    freeCollectionLimit: FREE_COLLECTION_LIMIT,
+    freeCollectionLimit: getFreeCollectionLimit(),
     ...getCollectionLimitPremiumSnapshot(),
   });
 }

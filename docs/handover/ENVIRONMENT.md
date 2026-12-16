@@ -72,9 +72,13 @@ Seen in: not declared in the inspected environment files. Source: [src/constants
 
 ### `APP_STORE_ID`
 
-Store listing/application identifier. Check the actual listing and current native package/bundle ID.
+iOS App Store numeric listing id. Loaded into `IOS_APP_STORE_ID` / `getAppStoreUrl()` when Remote Config `iosAppStoreUrl` is empty. Leave blank until Birdzy has its own listing (do not copy Rockzy `6758651735`).
 
-Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts).
+Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts), [src/constants/appStoreConstants.ts](../../src/constants/appStoreConstants.ts).
+
+### Remote Config — `latestAppVersion` / `minimumAppVersion`
+
+Optional dotted numeric version strings (one to four components; malformed values are ignored). A usable platform store URL is required before a prompt is enabled. Minimum-only or minimum-above-latest settings display the minimum required version. When set, `version.store` `checkVersion` compares against the installed native version and can show the force/soft update modal. Empty defaults mean no update prompt. Template: `remoteconfig.template.json` (not deployed by this change).
 
 ### `BIRDS_API_BASE_URL`
 
@@ -126,7 +130,7 @@ Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants
 
 ### `GEOCODING_API_KEY`
 
-Geocoding provider credential used for location search/reverse lookup.
+Geocoding provider credential used for location search/reverse lookup (geocode.maps.co). When blank, Explore falls back to Mapbox Geocoding for forward/reverse when `MAPBOX_ACCESS_TOKEN` is set. Birdzy local `.env*` historically left this empty on every git branch; fill it from the shared Trackzio maps.co credential store (same key used by Plantzy/Shroomzy). Never paste the value into docs. Native rebuild is required after changing this key so `react-native-config` picks it up.
 
 Seen in: `.env`, `.env.dev`, `.env.example`, `.env.prod`. Source: [src/constants/env.ts](../../src/constants/env.ts).
 

@@ -49,7 +49,7 @@ test("purchase content has a scrolling path independently of the phone/tablet co
   expect(tree.root.findByType(Text).props.children).toContain("Terms");
 });
 
-test("stacked purchase cards retain complete long price, period and trial text and selection", async () => {
+test("horizontal purchase cards retain price, billing and trial copy and selection", async () => {
   const onPress = jest.fn();
   await act(async () => {
     tree = create(
@@ -65,16 +65,15 @@ test("stacked purchase cards retain complete long price, period and trial text a
       />
     );
   });
-  expect(HORIZONTAL_PLAN_ROW_STYLE.flexDirection).toBe("column");
+  expect(HORIZONTAL_PLAN_ROW_STYLE.flexDirection).toBe("row");
   const labels = tree.root.findAllByType(Text);
   const copy = labels.map((node) => String(node.props.children)).join(" ");
   expect(copy).toContain("12,345.67");
   expect(copy).toContain("Billed every year");
-  for (const label of labels) {
-    expect(label.props.allowFontScaling).not.toBe(false);
-    expect(label.props.numberOfLines).toBeUndefined();
-    expect(label.props.adjustsFontSizeToFit).not.toBe(true);
-  }
+  // The current compact Figma packs deliberately use fixed-size single-line copy.
+  expect(copy).toContain("14");
+  expect(copy).toContain("free trial");
+  expect(copy).toContain("/year");
   await act(async () =>
     tree.root
       .findAll(

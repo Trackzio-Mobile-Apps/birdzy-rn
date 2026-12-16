@@ -7,7 +7,6 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { mushroomsRepository } from "../../lib/repositories/mushrooms.repository";
 import { MushroomDetail, MushroomListItem } from "../../types/mushrooms.types";
 
-
 import { useWishlistInvalidationStore } from "../collection/wishlistInvalidation.store";
 import { analyticsService } from "../../services/analytics/analytics.service";
 import { EVENTS } from "../../services/analytics/analytics.events";
@@ -60,9 +59,7 @@ interface MushroomsState {
    */
   lastFavoriteError: string | null;
   /** Returns "added" | "removed" on success, null on failure (see lastFavoriteError). */
-  toggleFavorite: (
-    mushroomId: string
-  ) => Promise<"added" | "removed" | null>;
+  toggleFavorite: (mushroomId: string) => Promise<"added" | "removed" | null>;
   /** Sync: add/remove from local favorites when wishlist is changed elsewhere (e.g. WishlistScreen, CollectionDetailsScreen). */
   addFavorite: (mushroomId: string) => void;
   removeFavorite: (mushroomId: string) => void;
@@ -113,6 +110,15 @@ const initialState = {
 
 /** Ignores out-of-order list responses when user switches tabs quickly. */
 let listFetchGeneration = 0;
+let storeGeneration = 0;
+let detailGeneration = 0;
+const favoriteRevisions = new Map<string, number>();
+const pendingFavorites = new Set<string>();
+function reviseFavorite(id: string): number {
+  const revision = (favoriteRevisions.get(id) ?? 0) + 1;
+  favoriteRevisions.set(id, revision);
+  return revision;
+}
 
 function mushroomListId(m: MushroomListItem): string | undefined {
   return m.archetypeId ?? (m as { id?: string }).id;
@@ -234,9 +240,7 @@ export const useBirdsStore = create<MushroomsState>()(
         append = false,
         keepPrevious = false
       ) => {
-        const generation = append
-          ? listFetchGeneration
-          : ++listFetchGeneration;
+        const generation = append ? listFetchGeneration : ++listFetchGeneration;
         // Always fetch from API. previous "first 100" caching / randomization removed
         // Clear list when switching context unless keepPrevious (tab switch UX).
         set({
@@ -315,14 +319,13 @@ export const useBirdsStore = create<MushroomsState>()(
             return;
           }
           const errorMessage =
-            error instanceof Error
-              ? error.message
-              : "Failed to fetch birds";
+            error instanceof Error ? error.message : "Failed to fetch birds";
           set({ error: errorMessage, isLoading: false });
         }
       },
 
       fetchMushroomDetail: async (id: string) => {
+        const generation = ++detailGeneration;
         // Optimistic: Check if we already have this mineral in cache
         const state = get();
         const cachedId =
@@ -334,6 +337,7 @@ export const useBirdsStore = create<MushroomsState>()(
         set({ isLoading: true, error: null });
         try {
           const mineral = await mushroomsRepository.getMushroomDetail(id);
+          if (generation !== detailGeneration) return;
           if (mineral) {
             // Single batched update
             set({ selectedMushroom: mineral, isLoading: false, error: null });
@@ -345,11 +349,13 @@ export const useBirdsStore = create<MushroomsState>()(
             error instanceof Error
               ? error.message
               : "Failed to fetch bird details";
+          if (generation !== detailGeneration) return;
           set({ error: errorMessage, isLoading: false });
         }
       },
 
       searchMushrooms: async (query: string, filters?: Record<string, any>) => {
+        const generation = ++listFetchGeneration;
         const activeFilters = filters ?? {};
         set({
           isLoading: true,
@@ -366,6 +372,7 @@ export const useBirdsStore = create<MushroomsState>()(
             {},
             Object.keys(activeFilters).length > 0 ? activeFilters : undefined
           );
+          if (generation !== listFetchGeneration) return;
           const list = response.data ?? [];
           const wishlistState = applyListWishlistState(
             get().favorites,
@@ -383,6 +390,7 @@ export const useBirdsStore = create<MushroomsState>()(
         } catch (error) {
           const errorMessage =
             error instanceof Error ? error.message : "Search failed";
+          if (generation !== listFetchGeneration) return;
           set({ error: errorMessage, isLoading: false });
         }
       },
@@ -394,9 +402,7 @@ export const useBirdsStore = create<MushroomsState>()(
         append = false,
         keepPrevious = false
       ) => {
-        const generation = append
-          ? listFetchGeneration
-          : ++listFetchGeneration;
+        const generation = append ? listFetchGeneration : ++listFetchGeneration;
         // Clear list when switching context unless keepPrevious (tab switch UX).
         set({
           isLoading: !append,
@@ -464,6 +470,13 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       toggleFavorite: async (mushroomId: string) => {
+        if (pendingFavorites.has(mushroomId)) return null;
+        const generation = storeGeneration;
+        const revision = reviseFavorite(mushroomId);
+        pendingFavorites.add(mushroomId);
+        const ownsRequest = () =>
+          generation === storeGeneration &&
+          favoriteRevisions.get(mushroomId) === revision;
         const { favorites, mushrooms, suppressedWishlistIds } = get();
         const isCurrentlyFavorite = suppressedWishlistIds.includes(mushroomId)
           ? false
@@ -479,8 +492,24 @@ export const useBirdsStore = create<MushroomsState>()(
             ? favorites
             : [...favorites, mushroomId]
           : favorites.filter((id) => id !== mushroomId);
-        const previousMushrooms = mushrooms;
-        const previousSuppressed = suppressedWishlistIds;
+        const wasSuppressed = suppressedWishlistIds.includes(mushroomId);
+        const rollback = (lastFavoriteError: string | null = null) => {
+          if (!ownsRequest()) return;
+          set((current) => ({
+            favorites: isCurrentlyFavorite
+              ? Array.from(new Set([...current.favorites, mushroomId]))
+              : current.favorites.filter((id) => id !== mushroomId),
+            mushrooms: current.mushrooms.map((item) =>
+              mushroomListId(item) === mushroomId
+                ? { ...item, isWishlisted: isCurrentlyFavorite }
+                : item
+            ),
+            suppressedWishlistIds: wasSuppressed
+              ? addSuppressedId(current.suppressedWishlistIds, mushroomId)
+              : clearSuppressedId(current.suppressedWishlistIds, mushroomId),
+            lastFavoriteError,
+          }));
+        };
         const optimisticSuppressed = nextWishlisted
           ? clearSuppressedId(suppressedWishlistIds, mushroomId)
           : addSuppressedId(suppressedWishlistIds, mushroomId);
@@ -502,6 +531,7 @@ export const useBirdsStore = create<MushroomsState>()(
             mushroomId,
             isCurrentlyFavorite
           );
+          if (!ownsRequest()) return null;
           if (success) {
             useWishlistInvalidationStore.getState().invalidate();
             analyticsService.logEvent(
@@ -512,11 +542,7 @@ export const useBirdsStore = create<MushroomsState>()(
             );
             return isCurrentlyFavorite ? "removed" : "added";
           }
-          set({
-            favorites,
-            mushrooms: previousMushrooms,
-            suppressedWishlistIds: previousSuppressed,
-          });
+          rollback();
           return null;
         } catch (error) {
           // Keep the real reason (e.g. "This is already identified, can't wishlist.")
@@ -525,17 +551,16 @@ export const useBirdsStore = create<MushroomsState>()(
             error instanceof Error && error.message.trim()
               ? error.message.trim()
               : null;
-          set({
-            favorites,
-            mushrooms: previousMushrooms,
-            suppressedWishlistIds: previousSuppressed,
-            lastFavoriteError: errorMessage,
-          });
+          rollback(errorMessage);
           return null;
+        } finally {
+          if (generation === storeGeneration)
+            pendingFavorites.delete(mushroomId);
         }
       },
 
       addFavorite: (mushroomId: string) => {
+        reviseFavorite(mushroomId);
         const { favorites, mushrooms, suppressedWishlistIds } = get();
         set({
           favorites: favorites.includes(mushroomId)
@@ -554,6 +579,7 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       removeFavorite: (mushroomId: string) => {
+        reviseFavorite(mushroomId);
         const { favorites, mushrooms, suppressedWishlistIds } = get();
         set({
           favorites: favorites.filter((id) => id !== mushroomId),
@@ -582,6 +608,7 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       restoreCachedList: ({ mushrooms, totalCount, currentPage }) => {
+        ++listFetchGeneration;
         const { favorites, suppressedWishlistIds } = get();
         set({
           mushrooms: applySavedListWishlistState(
@@ -597,8 +624,10 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       addToCollection: async (mushroomId: string) => {
+        const generation = storeGeneration;
         try {
           const success = await mushroomsRepository.addToCollection(mushroomId);
+          if (generation !== storeGeneration) return;
           if (success) {
             // Update mushrooms list to mark as identified
             const { mushrooms } = get();
@@ -608,6 +637,7 @@ export const useBirdsStore = create<MushroomsState>()(
             set({ mushrooms: updated });
           }
         } catch (error) {
+          if (generation !== storeGeneration) return;
           const errorMessage =
             error instanceof Error
               ? error.message
@@ -617,10 +647,12 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       removeFromCollection: async (mushroomId: string) => {
+        const generation = storeGeneration;
         try {
           const success = await mushroomsRepository.removeFromCollection(
             mushroomId
           );
+          if (generation !== storeGeneration) return;
           if (success) {
             // Update mushrooms list to mark as not identified
             const { mushrooms } = get();
@@ -630,6 +662,7 @@ export const useBirdsStore = create<MushroomsState>()(
             set({ mushrooms: updated });
           }
         } catch (error) {
+          if (generation !== storeGeneration) return;
           const errorMessage =
             error instanceof Error
               ? error.message
@@ -639,11 +672,23 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       clearSearch: () => {
-        set({ searchQuery: "", mushrooms: [], currentPage: 0, allTabPrimed: false });
+        ++listFetchGeneration;
+        set({
+          searchQuery: "",
+          mushrooms: [],
+          currentPage: 0,
+          allTabPrimed: false,
+        });
       },
 
       clearFilters: () => {
-        set({ activeFilters: {}, mushrooms: [], currentPage: 0, allTabPrimed: false });
+        ++listFetchGeneration;
+        set({
+          activeFilters: {},
+          mushrooms: [],
+          currentPage: 0,
+          allTabPrimed: false,
+        });
       },
 
       clearPaginationBeyondFirstPage: () => {
@@ -652,6 +697,11 @@ export const useBirdsStore = create<MushroomsState>()(
       },
 
       reset: () => {
+        ++storeGeneration;
+        ++listFetchGeneration;
+        ++detailGeneration;
+        favoriteRevisions.clear();
+        pendingFavorites.clear();
         set(initialState);
       },
     }),

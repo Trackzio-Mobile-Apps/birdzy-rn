@@ -24,6 +24,7 @@ import {
 import { getSpecimenDisplayImageUrls } from "../collection.utils";
 import { CollectionStackParamList } from "../../../navigation/types";
 
+import { FLATLIST_CONFIG } from "../../../constants/appConstants";
 import { spacing } from "../../../design-system/spacing";
 
 type MyBirdsScreenNavigationProp = NativeStackNavigationProp<
@@ -101,6 +102,13 @@ export const MyBirdsScreen: React.FC = () => {
           keyExtractor={(item, index) => item.id ?? `item-${index}`}
           numColumns={gridColumns}
           key={`collection-grid-${gridColumns}`}
+          initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+          maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+          windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+          updateCellsBatchingPeriod={
+            FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD
+          }
+          removeClippedSubviews={FLATLIST_CONFIG.REMOVE_CLIPPED_SUBVIEWS}
           columnWrapperStyle={
             gridColumns > 1 ? styles.columnWrapper : undefined
           }
@@ -120,7 +128,7 @@ export const MyBirdsScreen: React.FC = () => {
                 variant="compact"
                 onPress={() => {
                   navigation.navigate("BirdDetails", {
-                    mushroomId: item.id,
+                    birdId: item.id,
                     source: "collection",
                     collectionName: "Identified",
                     idType: "specimen",

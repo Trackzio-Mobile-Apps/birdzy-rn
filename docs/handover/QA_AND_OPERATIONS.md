@@ -361,7 +361,7 @@ Validation: Five focused Jest suites passed (26 tests), including existing match
 - Payloads: list body must contain location only on both tabs and pagination, even with map traits applied; no Mushroom v2/radius/bbox list migration. Validate deployed map trait matching separately.
 - Cache: complete tab round trip and reversed coordinate property order must not refetch fresh data. Repeat after TTL, Refresh, wishlist invalidation and account change to require correct revalidation.
 - Wishlist: one specimen preflight and one successful add mutation, preserving other birds, identified rows, existing toast/removal confirmation and conflict/specimen fallback behavior.
-- Results: search common/scientific name, zero results and clear. Header stays Results; Birdzy has no fixed-count View all screen to port.
+- Results: search common/scientific name, zero results and clear. Expanded map **View all** → `ExploreArea` grid of the selection; lone/focused pin shows the floating single-bird card.
 - Map: dense labels in both themes and compact/expanded views; no forced label overlap. Existing lone-point radius is 10 dp, so Mushroom's vanishing-circle scale path is not applicable. Measure HTTP/map-ready/frame/heap time before claiming any wide-map speedup.
 - Modal/search: fail a location request with filters open, navigate while options load, type Seattle immediately after timeout, blur/refocus and expand/collapse mid-query. No blocked screen, overwritten characters or stale-place selection.
 - Back: focused Results closes its sheet first and pops one level next; blurred screens release shared back ownership. Expanded-map minimize and native-unavailable fallback remain functional.
@@ -384,3 +384,8 @@ Automated validation for this update: 12 focused Jest suites / 75 tests passed; 
 Automated: crop host, geometry and request suites passed (25 tests). Check covers full-width sizing after measured stage layout and positive in-bounds native export coordinates. Targeted component ESLint completed with no errors (existing inline-style warnings).
 
 Device acceptance remains open: compare camera and gallery crop entry with Plantzy on a small iPhone, notched iPhone and landscape; use portrait and landscape photos; verify safe areas, pinch/pan, corner resize, Confirm, Retake and dismissal. Repeat Feed camera entry where available and smoke-check Android. No native build or device result is claimed.
+
+
+## 15 December 2026 — merged integration audit
+
+See [the integration audit](../audits/integration-audit-2026-12-15.md) for branch selection, backup stashes, reproducible checks and unresolved acceptance. Automated regression coverage now includes catalogue reset/out-of-order reads, independent wishlist rollback/duplicate requests, ordered AI allowance checks, and invalid/missing-destination version prompts. Native, store, live backend and physical-device acceptance remain open.

@@ -1166,7 +1166,6 @@ export const BirdDetailsScrollSections: React.FC<Props> = ({
 };
 
 /** @deprecated Use BirdDetailsScrollSections */
-export const MushroomDetailsScrollSections = BirdDetailsScrollSections;
 
 const styles = StyleSheet.create({
   root: {

@@ -62,8 +62,12 @@ jest.mock("../../src/services/archetype/archetype.service", () => ({
     }),
   },
 }));
+jest.mock("../../src/hooks/useToast", () => ({
+  useToast: () => ({ showToast: jest.fn() }),
+}));
+jest.mock("react-native-fs", () => ({ CachesDirectoryPath: "/tmp" }));
 jest.mock("../../src/services/audio/soundRecording.service", () => ({
-  soundRecordingService: { stopPlayback: jest.fn() },
+  soundRecordingService: { stopPlayback: jest.fn(), prefetchMany: jest.fn() },
 }));
 jest.mock("../../src/utils/navigation", () => ({
   navigateToSoundIdentify: (...a: unknown[]) =>

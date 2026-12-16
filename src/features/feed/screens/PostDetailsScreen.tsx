@@ -99,15 +99,54 @@ export const PostDetailsScreen: React.FC = () => {
     };
   }, [postId, user?.id]);
 
+  const replyUnsubsRef = useRef(new Map<string, () => void>());
+
+  const mergeCommentsPreservingReplies = useCallback(
+    (next: Comment[]) => {
+      setComments((prev) => {
+        const prevReplies = new Map(
+          prev.map((c) => [c.id, c.replies] as const)
+        );
+        return next.map((c) => ({
+          ...c,
+          replies: prevReplies.get(c.id) ?? c.replies ?? [],
+        }));
+      });
+    },
+    []
+  );
+
+  const ensureReplySubscription = useCallback(
+    (commentId: string) => {
+      if (!postId || replyUnsubsRef.current.has(commentId)) return;
+      const unsub = feedService.subscribeToCommentReplies(
+        postId,
+        commentId,
+        user?.id,
+        (replies) => {
+          setComments((prev) =>
+            prev.map((c) => (c.id === commentId ? { ...c, replies } : c))
+          );
+        }
+      );
+      replyUnsubsRef.current.set(commentId, unsub);
+    },
+    [postId, user?.id]
+  );
+
   useEffect(() => {
     if (!postId) return;
     const unsubscribe = feedService.subscribeToComments(
       postId,
       user?.id,
-      setComments
+      mergeCommentsPreservingReplies
     );
-    return unsubscribe;
-  }, [postId, user?.id]);
+    return () => {
+      unsubscribe();
+      replyUnsubsRef.current.forEach((u) => u());
+      replyUnsubsRef.current.clear();
+    };
+  }, [postId, user?.id, mergeCommentsPreservingReplies]);
 
   const handlePostLike = async () => {
     if (!user?.id || !post) return;
@@ -203,7 +242,15 @@ export const PostDetailsScreen: React.FC = () => {
     }
   };
 
+  const handleLoadReplies = useCallback(
+    (commentId: string) => {
+      ensureReplySubscription(commentId);
+    },
+    [ensureReplySubscription]
+  );
+
   const handleReply = (commentId: string) => {
+    ensureReplySubscription(commentId);
     if (replyingToCommentId === commentId) {
       setReplyingToCommentId(null);
       setCommentText("");
@@ -492,6 +539,7 @@ export const PostDetailsScreen: React.FC = () => {
                     key={comment.id}
                     comment={comment}
                     onReply={handleReply}
+                    onLoadReplies={handleLoadReplies}
                     onLike={handleCommentLike}
                     onOptions={(commentId, _isMyComment) => {
                       setSelectedCommentId(commentId);

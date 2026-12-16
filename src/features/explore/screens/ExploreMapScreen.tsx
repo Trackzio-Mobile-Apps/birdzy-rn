@@ -5,7 +5,9 @@ import {
 } from "../exploreArea";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { countFilterValues } from "../utils/filteredNearbyResults";
+import { mapFeaturesForTab } from "../services/exploreGeoJSON";
 import { EXPLORE_COPY } from "../content/explore.strings";
+import { useShallow } from "zustand/react/shallow";
 import { FONTS } from "../../../common/typography";
 import React, {
   useCallback,
@@ -39,12 +41,14 @@ import { ExploreLocationSearchBar } from "../components/ExploreLocationSearchBar
 
 import { ExploreResultList } from "../components/ExploreResultList";
 import { ExploreTabBar } from "../components/ExploreTabBar";
-import { AppCard } from "../../../components/shared";
 import FilterModal from "../../../organisms/FilterModal/FilterModal";
 
 import { useAuthStore } from "../../auth/auth.store";
 import { getAccountSessionVersion } from "../../../services/session/accountSession";
-import { ExploreFastPhoto } from "../components/ExploreFastPhoto";
+import {
+  ExploreAreaCard,
+  EXPLORE_AREA_CARD_WIDTH,
+} from "../components/ExploreAreaCard";
 import { useExploreStore } from "../explore.store";
 import {
   cardsForMapSelection,
@@ -57,6 +61,11 @@ import { useExploreLocation } from "../useExploreLocation";
 import { exploreService } from "@/features/explore/services/explore.service";
 import { reverseGeocodeAddress } from "../utils/geocodingApi";
 import { usePopParentStackOnBack } from "../../../hooks/usePopParentStackOnBack";
+
+/** Isolates Mapbox from parent re-renders when only search draft changes. */
+const MemoExploreMapView = React.memo(ExploreMapView);
+
+const AREA_CARD_STRIDE = EXPLORE_AREA_CARD_WIDTH + 12;
 
 export const ExploreMapScreen: React.FC = () => {
   const theme = useTheme();
@@ -117,7 +126,32 @@ export const ExploreMapScreen: React.FC = () => {
     retry,
     setCacheScope,
     reset,
-  } = useExploreStore();
+  } = useExploreStore(
+    useShallow((state) => ({
+      activeTab: state.activeTab,
+      searchedLocation: state.searchedLocation,
+      filters: state.filters,
+      data: state.data,
+      geoJSON: state.geoJSON,
+      isMapDataLoading: state.isMapDataLoading,
+      mapDataError: state.mapDataError,
+      retryMap: state.retryMap,
+      tabs: state.tabs,
+      pagination: state.pagination,
+      paginationStalled: state.paginationStalled,
+      isLoading: state.isLoading,
+      isLoadingMore: state.isLoadingMore,
+      hasSearched: state.hasSearched,
+      error: state.error,
+      searchLocation: state.searchLocation,
+      setTab: state.setTab,
+      applyFilters: state.applyFilters,
+      loadMore: state.loadMore,
+      retry: state.retry,
+      setCacheScope: state.setCacheScope,
+      reset: state.reset,
+    }))
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [filterData, setFilterData] = useState<
     Record<string, string[]> | undefined
@@ -133,6 +167,10 @@ export const ExploreMapScreen: React.FC = () => {
   const [selectedBirdsLifeIds, setSelectedBirdsLifeIds] = useState<
     string[] | null
   >(null);
+  /** Focused species pin inside a multi-bird selection (Figma 8717:61771). */
+  const [focusedBirdLifeId, setFocusedBirdLifeId] = useState<string | null>(
+    null
+  );
   const [clearSignal, setClearSignal] = useState(0);
   const [selectedArea, setSelectedArea] = useState<ExploreSelectedArea | null>(
     null
@@ -143,6 +181,7 @@ export const ExploreMapScreen: React.FC = () => {
   const handleSelection = useCallback(
     (ids: string[] | null, area?: ExploreSelectedArea) => {
       setSelectedBirdsLifeIds(ids);
+      setFocusedBirdLifeId(null);
       setSelectedArea(area ?? null);
       if (!area) setSelectedPlaceName(null);
     },
@@ -195,6 +234,45 @@ export const ExploreMapScreen: React.FC = () => {
           complete: !hasMore && !isLoading && !isLoadingMore,
         })
       : null;
+  // Spotted Now draws only in-season birds once the list has fully loaded.
+  // Until then every bird stays, so the map never hides one from an incomplete list.
+  const listComplete =
+    hasSearched &&
+    !isLoading &&
+    !isLoadingMore &&
+    !paginationStalled &&
+    data.length > 0 &&
+    data.length >= (pagination?.totalCount ?? 0);
+  const spottedKey =
+    activeTab !== "growingNow" || !listComplete
+      ? null
+      : data
+          .filter((card) => card.isSpottedNow)
+          .map((card) => card.birdsLifeId)
+          .sort()
+          .join("\n");
+  const spottedIds = useMemo(
+    () =>
+      spottedKey == null
+        ? null
+        : new Set(spottedKey ? spottedKey.split("\n") : []),
+    [spottedKey]
+  );
+  const activityGeoJSON = useMemo(
+    () =>
+      queryMatchesLocation && !isMapDataLoading
+        ? mapFeaturesForTab(geoJSON, activeTab, spottedIds)
+        : undefined,
+    [queryMatchesLocation, isMapDataLoading, geoJSON, activeTab, spottedIds]
+  );
+  // While a group is selected its map stays put, so zooming or panning cannot
+  // change the birds behind the open panel.
+  const activityAtSelection = useRef(activityGeoJSON);
+  if (!selectedBirdsLifeIds?.length)
+    activityAtSelection.current = activityGeoJSON;
+  const mapGeoJSON = selectedBirdsLifeIds?.length
+    ? activityAtSelection.current
+    : activityGeoJSON;
   // While a group is selected, keep loading the active tab until some of its
   // birds are on screen. The map stays the whole place; only these two tabs
   // show the group's cards.
@@ -334,6 +412,172 @@ export const ExploreMapScreen: React.FC = () => {
       if (mounted.current) setFilterLoading(false);
     }
   }, [filterLoading, filterData]);
+  const getAreaCardLayout = useCallback(
+    (_: unknown, index: number) => ({
+      length: AREA_CARD_STRIDE,
+      offset: AREA_CARD_STRIDE * index,
+      index,
+    }),
+    []
+  );
+  const selectionOverlay = useCallback(
+    ({
+      collapse,
+      pending,
+    }: {
+      collapse: () => void;
+      pending: boolean;
+    }) => {
+      const loading = selectionPanelLoading({
+        pending,
+        hasSelection: !!selectedBirdsLifeIds,
+        listUsable: queryMatchesLocation && !error,
+        matchedCards: displayedData.length,
+        fetching: isLoading || isLoadingMore,
+        topUpPending: selectionTopUp,
+      });
+      const focusedBird =
+        !loading && focusedBirdLifeId
+          ? displayedData.find(
+              (card) => card.birdsLifeId === focusedBirdLifeId
+            ) ?? null
+          : null;
+      const singleBird =
+        focusedBird ??
+        (!loading && displayedData.length === 1 ? displayedData[0] : null);
+      const openBird = (birdId: string) => {
+        collapse();
+        navigation.navigate("BirdDetails", {
+          birdId,
+          source: "explore",
+        });
+      };
+      const clearSelection = () => {
+        setFocusedBirdLifeId(null);
+        setClearSignal((value) => value + 1);
+      };
+      const dismissFocused =
+        focusedBird && displayedData.length > 1
+          ? () => setFocusedBirdLifeId(null)
+          : clearSelection;
+      if (singleBird) {
+        return (
+          <View style={styles.selectionPanelSingle} pointerEvents="box-none">
+            <ExploreAreaCard
+              item={singleBird}
+              onPress={openBird}
+              onClose={dismissFocused}
+            />
+          </View>
+        );
+      }
+      return (
+        <View
+          style={[
+            styles.selectionPanel,
+            { backgroundColor: theme.colors.surfacePrimary },
+          ]}
+        >
+          <View style={styles.selectionPanelHeader}>
+            <Text
+              weight="semibold"
+              style={styles.selectionPanelTitle}
+              numberOfLines={1}
+            >
+              {loading
+                ? EXPLORE_COPY.birdsInThisArea
+                : `${EXPLORE_COPY.birdsInThisArea} (${displayedData.length})`}
+            </Text>
+            {!loading && displayedData.length > 0 ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="View all birds in this area"
+                hitSlop={8}
+                onPress={() => {
+                  collapse();
+                  if (selectedBirdsLifeIds) {
+                    navigation.navigate("ExploreArea", {
+                      birdsLifeIds: selectedBirdsLifeIds,
+                    });
+                  }
+                }}
+              >
+                <Text
+                  style={[
+                    styles.selectionPanelViewAll,
+                    { color: theme.colors.textPrimary },
+                  ]}
+                >
+                  {EXPLORE_COPY.viewAll}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {loading ? (
+            <ActivityIndicator
+              accessibilityLabel="Loading birds in this area"
+              color={theme.colors.primary}
+              style={styles.selectionPanelLoading}
+            />
+          ) : (
+            <FlatList
+              data={displayedData}
+              keyExtractor={(item) => item.archetypeId}
+              horizontal
+              initialNumToRender={3}
+              maxToRenderPerBatch={3}
+              windowSize={3}
+              getItemLayout={getAreaCardLayout}
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={AREA_CARD_STRIDE}
+              decelerationRate="fast"
+              contentContainerStyle={styles.selectionPanelList}
+              renderItem={({ item }) => (
+                <ExploreAreaCard item={item} onPress={openBird} />
+              )}
+            />
+          )}
+        </View>
+      );
+    },
+    [
+      selectedBirdsLifeIds,
+      queryMatchesLocation,
+      error,
+      displayedData,
+      isLoading,
+      isLoadingMore,
+      selectionTopUp,
+      focusedBirdLifeId,
+      navigation,
+      theme.colors.surfacePrimary,
+      theme.colors.textPrimary,
+      theme.colors.primary,
+      getAreaCardLayout,
+    ]
+  );
+  const expandedSearchOverlay = useMemo(
+    () =>
+      mapExpanded ? (
+        <ExploreLocationSearchBar
+          active={isFocused && mapExpanded}
+          onBeginEditing={locationFlow.beginSearch}
+          draft={draft}
+          locationLabel={location?.label}
+          onSelectLocation={selectLocation}
+          onUseCurrentLocation={requestDeviceLocation}
+        />
+      ) : null,
+    [
+      mapExpanded,
+      isFocused,
+      locationFlow.beginSearch,
+      draft,
+      location?.label,
+      selectLocation,
+      requestDeviceLocation,
+    ]
+  );
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
@@ -396,93 +640,19 @@ export const ExploreMapScreen: React.FC = () => {
       <View
         style={[styles.mapContainer, { borderColor: theme.colors.border0 }]}
       >
-        <ExploreMapView
+        <MemoExploreMapView
           center={mapCenter}
           instant={instant}
           focusSignal={focusSignal}
-          geoJSON={
-            queryMatchesLocation && !isMapDataLoading ? geoJSON : undefined
-          }
+          geoJSON={mapGeoJSON}
           pinImages={pinImages}
+          focusedPinId={focusedBirdLifeId}
+          onPinPress={setFocusedBirdLifeId}
           onSelectionChange={handleSelection}
           clearSelectionSignal={clearSignal}
           onPresentationChange={setMapExpanded}
-          headerOverlay={
-            <ExploreLocationSearchBar
-              active={isFocused && mapExpanded}
-              onBeginEditing={locationFlow.beginSearch}
-              draft={draft}
-              locationLabel={location?.label}
-              onSelectLocation={selectLocation}
-              onUseCurrentLocation={requestDeviceLocation}
-            />
-          }
-          selectionOverlay={({ pending }) => {
-            const loading = selectionPanelLoading({
-              pending,
-              hasSelection: !!selectedBirdsLifeIds,
-              listUsable: queryMatchesLocation && !error,
-              matchedCards: displayedData.length,
-              fetching: isLoading || isLoadingMore,
-              topUpPending: selectionTopUp,
-            });
-            return (
-            <View style={styles.selectionPanel}>
-              <Text weight="semibold" style={styles.selectionPanelTitle}>
-                {loading
-                  ? "Birds in This Area"
-                  : `Birds in This Area (${displayedData.length})`}
-              </Text>
-              {loading ? (
-                <ActivityIndicator
-                  accessibilityLabel="Loading birds in this area"
-                  color={theme.colors.primary}
-                  style={styles.selectionPanelLoading}
-                />
-              ) : (
-              <FlatList
-                data={displayedData}
-                keyExtractor={(item) => item.archetypeId}
-                horizontal
-                initialNumToRender={3}
-                maxToRenderPerBatch={3}
-                windowSize={3}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.selectionPanelList}
-                renderItem={({ item }) => (
-                  <AppCard
-                    imageSlot={
-                      <ExploreFastPhoto
-                        uri={item.defaultImageUrl || item.imageUrls?.[0]}
-                        style={StyleSheet.absoluteFillObject}
-                      />
-                    }
-                    imageUrls={
-                      item.defaultImageUrl
-                        ? [item.defaultImageUrl]
-                        : item.imageUrls
-                    }
-                    hasSound={false}
-                    title={item.commonName?.trim() || item.scientificName}
-                    subtitle={
-                      item.commonName?.trim() ? item.scientificName : undefined
-                    }
-                    enableImageCarousel={false}
-                    onPress={() =>
-                      navigation.navigate("BirdDetails", {
-                        birdId: item.archetypeId,
-                        mushroomId: item.archetypeId,
-                        source: "explore",
-                      })
-                    }
-                    style={styles.selectionPanelCard}
-                  />
-                )}
-              />
-              )}
-            </View>
-            );
-          }}
+          headerOverlay={expandedSearchOverlay}
+          selectionOverlay={selectionOverlay}
         />
       </View>
       <View style={styles.legend}>
@@ -686,7 +856,6 @@ export const ExploreMapScreen: React.FC = () => {
             onCardPress={(id) =>
               navigation.navigate("BirdDetails", {
                 birdId: id,
-                mushroomId: id,
                 source: "explore",
               })
             }
@@ -769,11 +938,35 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   mapDataError: { gap: 4 },
-  selectionPanel: { maxHeight: 220, paddingBottom: 8 },
+  selectionPanel: {
+    maxHeight: 220,
+    paddingTop: 12,
+    paddingBottom: 8,
+    gap: 8,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  selectionPanelHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+  },
   selectionPanelLoading: { paddingVertical: 28 },
-  selectionPanelTitle: { paddingHorizontal: 16, paddingBottom: 8 },
+  selectionPanelTitle: { flex: 1 },
+  selectionPanelViewAll: {
+    flexShrink: 0,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   selectionPanelList: { paddingHorizontal: 16, gap: 12 },
-  selectionPanelCard: { width: 140 },
+  selectionPanelSingle: {
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
   legendRow: {
     flexDirection: "row",
     flexWrap: "wrap",

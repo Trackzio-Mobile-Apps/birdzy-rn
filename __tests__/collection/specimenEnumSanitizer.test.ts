@@ -1,6 +1,7 @@
 import {
   isSpecimenEnumValidationError,
   parseRejectedEnumValues,
+  stripKnownSpecimenEnumRejects,
   stripRejectedEnumValues,
 } from "../../src/services/archetype/specimenEnumSanitizer";
 
@@ -65,5 +66,17 @@ describe("specimenEnumSanitizer", () => {
       parseRejectedEnumValues(SERVER_MESSAGE)
     );
     expect(changed).toBe(false);
+  });
+
+  it("pre-strips known Specimen rejects such as flightPattern Mixed", () => {
+    const { payload, changed } = stripKnownSpecimenEnumRejects({
+      flightPattern: ["Flapping", "Mixed"],
+      commonName: "Besra",
+    });
+    expect(changed).toBe(true);
+    expect(payload).toEqual({
+      flightPattern: ["Flapping"],
+      commonName: "Besra",
+    });
   });
 });
