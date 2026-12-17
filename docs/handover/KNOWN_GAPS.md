@@ -182,11 +182,11 @@ P1 source follow-up — 15 December 2026 (device acceptance open):
 Still open P2 functional/data:
 
 - A10–A12: audio-only Unknown saves require an image; re-identification drops original recording/specimen identity rather than updating it; read-then-PATCH sound-array deletions are not atomic across writers.
-- A13–A14: **2026-12-15:** Feed posts/user-posts use trailing snapshot coalesce (keeps latest within 300ms) and `.limit(40)`. Pull-to-refresh still bumps `subscriptionEpoch`. Device acceptance of stale-snapshot edge cases remains open.
+- A13–A14: **2026-12-15:** Feed posts/user-posts use trailing snapshot coalesce (keeps latest within 300ms) and a `.limit(40)` window that grows by 40 on scroll-to-end (max 400; updated 2026-12-17). Pull-to-refresh still bumps `subscriptionEpoch`. Device acceptance of stale-snapshot edge cases remains open.
 
 Measurement/contract follow-up:
 
-- A15: **2026-12-15 (source):** comments query `.limit(80)`; reply `onSnapshot` only while a thread is expanded (`subscribeToCommentReplies`). Post details still render comments in a ScrollView (not virtualized). Device heap/FPS on large threads remains open.
+- A15: **2026-12-15 (source):** comments query `.limitToLast(80)` (newest) with a "View earlier comments" +80 control and `replyCount` for labels (updated 2026-12-17); reply `onSnapshot` only while a thread is expanded (`subscribeToCommentReplies`). Post details still render comments in a ScrollView (not virtualized). Device heap/FPS on large threads remains open.
 - A16: Explore filtered-card resolution can make 15 sequential year-round page reads (300 cards), with the existing partial-result indicator at the cap. Prefer filtered/batch ID lookup; do not claim latency/FPS improvement without measurements.
 - A17: filter-keyed catalogue caches have no cap/TTL and page trimming is a no-op. Measure retained heap before choosing cache/page budgets.
 - A18: AI sends only the current message/images with no explicit conversation ID/history. Verify server context/session behavior before claiming multi-turn context is broken or supported.

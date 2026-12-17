@@ -25,6 +25,10 @@ import { useTheme } from "../../../hooks/useTheme";
 import { useToast } from "../../../hooks/useToast";
 import { useAuthStore } from "../../../features/auth/auth.store";
 import { feedService } from "../../../services/firebase";
+import {
+  FEED_COMMENTS_MAX_LIMIT,
+  FEED_COMMENTS_PAGE_SIZE,
+} from "../../../services/firebase/feed.service";
 import { FEED_COLORS } from "../../../constants/colorConstants";
 import { Text, NavBackIcon } from "../../../atoms";
 import { Avatar, IconButton, Button } from "../../../atoms";
@@ -57,6 +61,7 @@ export const PostDetailsScreen: React.FC = () => {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [commentLimit, setCommentLimit] = useState(FEED_COMMENTS_PAGE_SIZE);
   const [commentText, setCommentText] = useState("");
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [showDeletePopup, setShowDeletePopup] = useState(false);
@@ -134,19 +139,38 @@ export const PostDetailsScreen: React.FC = () => {
     [postId, user?.id]
   );
 
+  // Reset the window and drop reply listeners when switching posts/users.
+  useEffect(() => {
+    setCommentLimit(FEED_COMMENTS_PAGE_SIZE);
+    const replyUnsubs = replyUnsubsRef.current;
+    return () => {
+      replyUnsubs.forEach((u) => u());
+      replyUnsubs.clear();
+    };
+  }, [postId, user?.id]);
+
+  // Newest `commentLimit` comments; growing the limit re-subscribes without
+  // touching open reply threads.
   useEffect(() => {
     if (!postId) return;
     const unsubscribe = feedService.subscribeToComments(
       postId,
       user?.id,
-      mergeCommentsPreservingReplies
+      mergeCommentsPreservingReplies,
+      commentLimit
     );
     return () => {
       unsubscribe();
-      replyUnsubsRef.current.forEach((u) => u());
-      replyUnsubsRef.current.clear();
     };
-  }, [postId, user?.id, mergeCommentsPreservingReplies]);
+  }, [postId, user?.id, mergeCommentsPreservingReplies, commentLimit]);
+
+  const hasEarlierComments =
+    comments.length >= commentLimit && commentLimit < FEED_COMMENTS_MAX_LIMIT;
+  const handleLoadEarlierComments = useCallback(() => {
+    setCommentLimit((prev) =>
+      Math.min(prev + FEED_COMMENTS_PAGE_SIZE, FEED_COMMENTS_MAX_LIMIT)
+    );
+  }, []);
 
   const handlePostLike = async () => {
     if (!user?.id || !post) return;
@@ -534,7 +558,20 @@ export const PostDetailsScreen: React.FC = () => {
                   No comments yet. Be the first to comment!
                 </Text>
               ) : (
-                comments.map((comment, index) => (
+                <>
+                {hasEarlierComments ? (
+                  <TouchableOpacity
+                    onPress={handleLoadEarlierComments}
+                    accessibilityRole="button"
+                    accessibilityLabel="View earlier comments"
+                    style={{ paddingVertical: 8 }}
+                  >
+                    <Text variant="body" size="small" weight="medium" color="textSecondary">
+                      View earlier comments
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                {comments.map((comment, index) => (
                   <CommentItem
                     key={comment.id}
                     comment={comment}
@@ -560,7 +597,8 @@ export const PostDetailsScreen: React.FC = () => {
                     replyUserName={currentUserName}
                     showDivider={index < comments.length - 1}
                   />
-                ))
+                ))}
+                </>
               )}
             </View>
           </ScrollView>

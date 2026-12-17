@@ -42,6 +42,10 @@ type Post = any;
 import { FeedConfig } from "../config/feedConfig.types";
 import { commonFeedStyles } from "../styles/commonStyles";
 import { feedService } from "../../../services/firebase";
+import {
+  FEED_POSTS_MAX_LIMIT,
+  FEED_POSTS_PAGE_SIZE,
+} from "../../../services/firebase/feed.service";
 import { useAuthStore } from "../../../features/auth/auth.store";
 import {
   analyticsService,
@@ -105,6 +109,9 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   /** Bump to tear down / restart the posts Firestore subscription (KNOWN_GAPS A13). */
   const [subscriptionEpoch, setSubscriptionEpoch] = useState(0);
+  /** Listener window; grows by one page when the list reaches the end. */
+  const [postsLimit, setPostsLimit] = useState(FEED_POSTS_PAGE_SIZE);
+  const loadingMoreRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [showRulesSheet, setShowRulesSheet] = useState(false);
   const [_communityRulesAgreed, setCommunityRulesAgreed] = useState<
@@ -211,6 +218,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
     const onPosts = (fetchedPosts: Post[] | null | undefined) => {
       clearTimeoutRef();
+      loadingMoreRef.current = false;
       setPosts(fetchedPosts || []);
       setLoading(false);
       setRefreshing(false);
@@ -222,7 +230,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         unsubscribe = feedService.subscribeToPosts(
           onPosts,
           user.id,
-          onFeedError
+          onFeedError,
+          postsLimit
         );
       } catch (e) {
         clearTimeoutRef();
@@ -234,7 +243,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           user.id,
           onPosts,
           user.id,
-          onFeedError
+          onFeedError,
+          postsLimit
         );
       } catch (e) {
         clearTimeoutRef();
@@ -253,7 +263,17 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         unsubscribe();
       }
     };
-  }, [activeTab, user?.id, subscriptionEpoch]);
+  }, [activeTab, user?.id, subscriptionEpoch, postsLimit]);
+
+  const canLoadMorePosts =
+    posts.length >= postsLimit && postsLimit < FEED_POSTS_MAX_LIMIT;
+  const handleLoadMorePosts = useCallback(() => {
+    if (!canLoadMorePosts || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    setPostsLimit((prev) =>
+      Math.min(prev + FEED_POSTS_PAGE_SIZE, FEED_POSTS_MAX_LIMIT)
+    );
+  }, [canLoadMorePosts]);
 
   const visiblePosts = useMemo(
     () =>
@@ -430,12 +450,16 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
+    loadingMoreRef.current = false;
+    setPostsLimit(FEED_POSTS_PAGE_SIZE);
     setSubscriptionEpoch((epoch) => epoch + 1);
     // If the restarted listener is silent, still clear the spinner.
     setTimeout(() => setRefreshing(false), 900);
   }, []);
 
   const handleTabChange = (tab: "all" | "mine") => {
+    loadingMoreRef.current = false;
+    setPostsLimit(FEED_POSTS_PAGE_SIZE);
     setActiveTab(tab);
     analyticsService.logEvent(EVENTS.feed_tab_changed, { tab });
   };
@@ -620,6 +644,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           showsVerticalScrollIndicator={false}
           refreshing={refreshing && !!user?.id}
           onRefresh={handleRefresh}
+          onEndReached={handleLoadMorePosts}
+          onEndReachedThreshold={0.6}
           renderItem={renderItem}
           ListEmptyComponent={
             !loading ? (

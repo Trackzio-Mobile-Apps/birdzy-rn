@@ -1,5 +1,14 @@
 # Birdzy — handover change history
 
+## 2026-12-17 — Feed review fixes: reply counts, newest comments, load more
+
+- Reply counts: `subscribeToComments` now maps the comment doc's `replyCount` (written by `addReply`); `CommentItem` uses `max(replyCount, loaded replies)` for the "N replies" label and the open-thread toggle, so a comment with replies no longer shows "Reply" / opens the composer.
+- Busy posts: comments now use `.orderBy("createdAt","asc").limitToLast(80)` (newest 80, still oldest→newest) so new comments always appear. Post Details shows **View earlier comments** (+80 per tap, max 400) when the window is full; the comments listener re-subscribes without dropping open reply listeners.
+- Older posts: main feed and "My posts" listeners take a window (default 40); `FeedScreen` grows it by 40 on `onEndReached` (max 400) and resets on refresh/tab change.
+- Source: `feed.service.ts`, `CommentItem.tsx`, `PostDetailsScreen.tsx`, `FeedScreen.tsx`; new test `__tests__/lifecycle/feedPagingAndReplyCount.test.ts`.
+- Confirmed from [PRD coverage](../prd-coverage-2026-12-10.md): free caps of 50 saved birds and 1 Ask AI query/day are the intended PRD values (client-enforced; Remote Config `freeSpecimenLimit` can raise the bird cap; Ask AI limit is a code constant). Users already over 50 birds cannot add more. Product owner re-confirmation requested in the PR.
+- Validation: `tsc --noEmit` clean; new Jest test passes. Not run: device/Firestore (growing the window re-subscribes and re-reads earlier docs; old comments with no `replyCount` field show "Reply" until opened). Owner unassigned.
+
 ## 2026-12-15 — Audit P14/P15 dead aliases + commented crop waveform
 
 - Removed unused deprecated exports: `MushroomDetailsScreen`, `MushroomDetailsScrollSections`, `HomeMushroomCornerSection` (no remaining callers).

@@ -64,8 +64,11 @@ const COMMUNITY_RULES_AGREED_FIELD = "is_agreed";
 const COMMUNITY_RULES_AGREED_AT_FIELD = "agreedAt";
 
 /** Bound real-time feed queries (A15). */
-const FEED_POSTS_PAGE_SIZE = 40;
-const FEED_COMMENTS_PAGE_SIZE = 80;
+export const FEED_POSTS_PAGE_SIZE = 40;
+export const FEED_COMMENTS_PAGE_SIZE = 80;
+/** Upper bound when "load more" grows a listener window. */
+export const FEED_POSTS_MAX_LIMIT = 400;
+export const FEED_COMMENTS_MAX_LIMIT = 400;
 /** Coalesce rapid Firestore snapshots; always flush the latest (A13 trailing). */
 const FEED_SNAPSHOT_DEBOUNCE_MS = 300;
 
@@ -89,6 +92,8 @@ type FeedCommentRow = {
   likes: number;
   isLiked?: boolean;
   isMyComment?: boolean;
+  /** Reply total from the comment doc (`replyCount`); replies themselves load lazily. */
+  replyCount?: number;
   replies?: FeedReplyRow[];
 };
 
@@ -299,7 +304,8 @@ class FeedService {
   subscribeToPosts(
     callback: (posts: Post[]) => void,
     currentUserId?: string,
-    onError?: (err: Error) => void
+    onError?: (err: Error) => void,
+    limit: number = FEED_POSTS_PAGE_SIZE
   ): () => void {
     if (!isFirebaseInitialized()) {
       onError?.(new Error("Firebase is not available"));
@@ -322,7 +328,7 @@ class FeedService {
     const unsubscribe = this.getFirestore()
       .collection(this.COLLECTION)
       .orderBy("createdAt", "desc")
-      .limit(FEED_POSTS_PAGE_SIZE)
+      .limit(Math.min(Math.max(limit, 1), FEED_POSTS_MAX_LIMIT))
       .onSnapshot(
         (snapshot) => {
           gate.push(snapshot);
@@ -572,7 +578,8 @@ class FeedService {
   subscribeToComments(
     postId: string,
     currentUserId: string | undefined,
-    callback: (comments: FeedCommentRow[]) => void
+    callback: (comments: FeedCommentRow[]) => void,
+    limit: number = FEED_COMMENTS_PAGE_SIZE
   ): () => void {
     if (!isFirebaseInitialized()) {
       callback([]);
@@ -593,6 +600,7 @@ class FeedService {
             userAvatar?: string;
             content: string;
             likes: string[];
+            replyCount?: number;
             createdAt: FirebaseFirestoreTypes.Timestamp;
           };
           const likes = data.likes || [];
@@ -605,6 +613,10 @@ class FeedService {
             likes: likes.length,
             isLiked: currentUserId ? likes.includes(currentUserId) : false,
             isMyComment: currentUserId ? data.userId === currentUserId : false,
+            replyCount:
+              typeof data.replyCount === "number" && data.replyCount > 0
+                ? data.replyCount
+                : 0,
             replies: [] as FeedReplyRow[],
           };
         });
@@ -612,9 +624,11 @@ class FeedService {
       }
     );
 
+    // limitToLast keeps the newest N comments (still returned oldest → newest),
+    // so new comments on busy posts always appear.
     const unsubscribeComments = commentsRef
       .orderBy("createdAt", "asc")
-      .limit(FEED_COMMENTS_PAGE_SIZE)
+      .limitToLast(Math.min(Math.max(limit, 1), FEED_COMMENTS_MAX_LIMIT))
       .onSnapshot(
         (snapshot) => {
           gate.push(snapshot);
@@ -1133,7 +1147,8 @@ class FeedService {
     userId: string,
     callback: (posts: Post[]) => void,
     currentUserId?: string,
-    onError?: (err: Error) => void
+    onError?: (err: Error) => void,
+    limit: number = FEED_POSTS_PAGE_SIZE
   ): () => void {
     if (!isFirebaseInitialized()) {
       onError?.(new Error("Firebase is not available"));
@@ -1154,7 +1169,7 @@ class FeedService {
       .collection(this.COLLECTION)
       .where("userId", "==", userId)
       .orderBy("createdAt", "desc")
-      .limit(FEED_POSTS_PAGE_SIZE)
+      .limit(Math.min(Math.max(limit, 1), FEED_POSTS_MAX_LIMIT))
       .onSnapshot(
         (snapshot) => {
           gate.push(snapshot);

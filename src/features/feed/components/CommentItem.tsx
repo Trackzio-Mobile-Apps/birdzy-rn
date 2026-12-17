@@ -28,6 +28,8 @@ export interface Comment {
   likes: number;
   isLiked?: boolean;
   isMyComment?: boolean;
+  /** Total replies from the comment doc; `replies` only fills once the thread is opened. */
+  replyCount?: number;
   replies?: Reply[];
 }
 
@@ -90,8 +92,11 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   const likeIcon = isDark ? Images.feedLikeDark : Images.feedLike;
   const commentIcon = isDark ? Images.feedCommentDark : Images.feedComment;
 
-  const hasReplies = !!comment.replies?.length;
-  const replyCount = comment.replies?.length ?? 0;
+  const replyCount = Math.max(
+    comment.replyCount ?? 0,
+    comment.replies?.length ?? 0
+  );
+  const hasReplies = replyCount > 0;
   const repliesVisible = showReplies || isReplying;
 
   useEffect(() => {
