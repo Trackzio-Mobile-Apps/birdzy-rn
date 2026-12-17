@@ -41,10 +41,11 @@ afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
-it("forwards both raw selected images to the existing multi-image diagnosis input", async () => {
+it("submits only the primary image while identify is single-image", async () => {
   const navigation = { navigate: jest.fn() };
   const task = submitProcessedImageForIdentify({
     image: images[0],
+    // Ignored in single-image mode (multi-image flow is kept in comments).
     extraImages: images.slice(1),
     displayImage: images[0],
     navigation: navigation as any,
@@ -53,21 +54,17 @@ it("forwards both raw selected images to the existing multi-image diagnosis inpu
   });
   await jest.runAllTimersAsync();
   await task;
-  expect(navigation.navigate).toHaveBeenCalledWith(
-    "DiagnosisLoading",
-    expect.objectContaining({
-      image: { uri: images[0].uri, width: 800, height: 800 },
-      images: images.map(({ uri, width, height }) => ({ uri, width, height })),
-    })
-  );
+  expect(navigation.navigate).toHaveBeenCalledTimes(1);
+  const [, params] = (navigation.navigate as jest.Mock).mock.calls[0];
+  expect(params.image).toEqual({ uri: images[0].uri, width: 800, height: 800 });
+  expect(params.images).toBeUndefined();
 });
-it("checks the free quota once and blocks the entire two-photo submission", async () => {
+it("checks the free quota once per single-image submission", async () => {
   (canIdentifyPhoto as jest.Mock).mockResolvedValue(false);
   const navigation = { navigate: jest.fn() },
     onLimitReached = jest.fn();
   await submitProcessedImageForIdentify({
     image: images[0],
-    extraImages: images.slice(1),
     navigation: navigation as any,
     isPremium: false,
     onLimitReached,

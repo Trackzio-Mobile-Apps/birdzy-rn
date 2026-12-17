@@ -364,3 +364,5 @@ All items remain open; no OTA implementation or device acceptance is claimed.
 - [ ] Backend/product/design/release owners unassigned: remaining audio-only save, physical sound trimming, atomic clip edits/deletion, backend incidents, deferred results designs and native/store performance acceptance remain open. No access or release approval is inferred.
 
 See [the integration and audit report](../audits/integration-audit-2026-12-15.md).
+
+2026-12-17: Identify switched to single-image only (multi-image code kept in comments). Device acceptance of capture → crop → review → Identify on iOS/Android remains open; owner unassigned.

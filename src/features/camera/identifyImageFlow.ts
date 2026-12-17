@@ -104,7 +104,7 @@ type SubmitNavigation = NativeStackNavigationProp<
 
 export const submitProcessedImageForIdentify = async (params: {
   image: CroppedImageObject;
-  /** Optional second image for multi-photo identify (max 2). */
+  /** Multi-image flow only (max 2). Ignored while identify is single-image. */
   extraImages?: CroppedImageObject[];
   displayImage?: CroppedImageObject;
   navigation: SubmitNavigation;
@@ -119,7 +119,7 @@ export const submitProcessedImageForIdentify = async (params: {
 }): Promise<void> => {
   const {
     image,
-    extraImages = [],
+    // multi-image: extraImages = [],
     displayImage,
     navigation,
     isPremium,
@@ -161,7 +161,9 @@ export const submitProcessedImageForIdentify = async (params: {
     }
   }
 
-  const allImages = [image, ...extraImages].slice(0, 2);
+  // Single-image identify: only the primary image is submitted.
+  const allImages = [image].slice(0, 1);
+  // multi-image: const allImages = [image, ...extraImages].slice(0, 2);
   const paramsForLoading = {
     image: {
       uri: image.uri,

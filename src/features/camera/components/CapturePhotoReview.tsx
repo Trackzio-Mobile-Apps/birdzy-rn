@@ -25,8 +25,9 @@ import ReviewFrame from "../../../assets/capture-figma/review-frame.svg";
 import ThumbRemove from "../../../assets/capture-figma/thumb-remove.svg";
 import ThumbRemoveDark from "../../../assets/capture-figma/thumb-remove-dark.svg";
 
-/** Identify accepts up to two photos ("Image 1/2"). */
-export const MAX_REVIEW_PHOTOS = 2;
+/** Single-image identify ("Image 1/1"). Multi-image flow kept in comments below. */
+export const MAX_REVIEW_PHOTOS = 1;
+// multi-image: export const MAX_REVIEW_PHOTOS = 2; // "Image 1/2"
 const PREVIEW_MAX = 335;
 const PREVIEW_RADIUS = 24;
 /** Frame asset is 341pt for the 335pt window (3pt stroke overhang per side). */
@@ -40,7 +41,9 @@ type Props = {
   busy?: boolean;
   onBack: () => void;
   onRemove: (index: number) => void;
-  onAddAnother: () => void;
+  /** Multi-image flow only — not rendered while identify is single-image. */
+  onAddAnother?: () => void;
+  /** Multi-image flow only — not rendered while identify is single-image. */
   onRetake?: () => void;
   onIdentify: () => void;
 };
@@ -52,15 +55,17 @@ export function CapturePhotoReview({
   busy = false,
   onBack,
   onRemove,
-  onAddAnother,
-  onRetake,
+  // multi-image: onAddAnother,
+  // multi-image: onRetake,
   onIdentify,
 }: Props) {
   const dark = useIsDark();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const twoUp = images.length > 1;
+  // Single-image: never show the stacked two-photo review.
+  const twoUp = MAX_REVIEW_PHOTOS > 1 && images.length > 1;
+  // multi-image: const twoUp = images.length > 1;
   const first = images[0];
   const ThumbRemoveIcon = dark ? ThumbRemoveDark : ThumbRemove;
   const RemoveIcon = dark ? RemoveDark : Remove;
@@ -172,6 +177,7 @@ export function CapturePhotoReview({
                 {removeButton(0, styles.thumbRemove, ThumbRemoveIcon)}
               </View>
             ) : null}
+            {/* multi-image: empty second slot that triggers Add Another Photo
             <Pressable
               disabled={busy}
               onPress={onAddAnother}
@@ -179,6 +185,7 @@ export function CapturePhotoReview({
               accessibilityLabel="Add another photo"
               style={styles.emptySlot}
             />
+            */}
           </View>
           <Text style={styles.counter}>
             {`Image ${images.length}/${MAX_REVIEW_PHOTOS}`}
@@ -215,6 +222,7 @@ export function CapturePhotoReview({
         {header}
         <View style={styles.body}>{body}</View>
         <View style={styles.actions}>
+          {/* multi-image: Add Another Photo (1 photo) / Retake photos (2 photos)
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={twoUp ? "Retake photos" : "Add Another Photo"}
@@ -233,6 +241,7 @@ export function CapturePhotoReview({
               {twoUp ? "Retake photos" : "Add Another Photo"}
             </Text>
           </Pressable>
+          */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Identify Bird"

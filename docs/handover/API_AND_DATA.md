@@ -162,3 +162,7 @@ Possible Matches retains the complete fetched list; five-at-a-time See more is d
 ## Sound upload incident — 10 December 2026
 
 `POST /core/ai/identify-sound` returned 422: “Generated embedding dimension mismatch. Expected 1024, got 0.” The exact WAV retrieved from the connected Android device was valid format-1 signed little-endian PCM16, mono, 22,050 Hz, 14.675 seconds and non-silent. No backend request replay was performed. Backend owner (unassigned) must inspect decoder output/sample rate, model input requirements and empty-embedding handling using the original WAV; bit-depth conversion alone does not explain this incident. Client preflight now rejects malformed/unsupported audio instead of silently uploading it. AAC fallback recording is not transcoded and is rejected under the current PCM16-only contract.
+
+## Single-image identify — 17 December 2026
+
+DiagnosisLoading now receives only the primary `image` (no `images` array) from camera/gallery identify; `extraImages` is ignored. One free-quota check per submission. No endpoint or schema change; the multi-image request path remains in code/comments. External Ask AI/feed/quiz return contracts are unchanged.

@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-17 — Identify is single-image only (multi-image kept in comments)
+
+- Change: Birdzy identify previously allowed two photos (Add Another Photo, two-photo review, closer-photo tip, two-image submit). Following the Shroomzy single-image flow, it now accepts one photo: `MAX_CAPTURE_IMAGES`, `MAX_REVIEW_PHOTOS` and `MAX_CAMERA_IDENTIFY_IMAGES` are 1; `appendCaptureImage` replaces the previous photo; `CapturePhotoReview` shows only removal and Identify Bird (Add Another / empty slot / Retake hidden); `CameraScreen` no longer passes add/retake handlers or requests the closer-photo tip; `submitProcessedImageForIdentify` and `useIdentifyImagePipeline` submit only the primary image.
+- Multi-image code is not deleted: original values/blocks remain as `// multi-image:` comments (captureReview.ts, identificationLimitDisplay.ts, CapturePhotoReview.tsx, CameraScreen.tsx, identifyImageFlow.ts, useIdentifyImagePipeline.ts). `CaptureCloserPhotoModal`, `useCloserPhotoPrompt`, `CameraImageSlots` stay in place.
+- Docs: FLOWS, API_AND_DATA, QA_AND_OPERATIONS, HANDOVER_60_DAYS, capture-2026-11-24.md.
+- Tests updated: `captureReview`, `captureDesigns`, `captureMultiSubmit`. Validation: Jest `__tests__/camera`, `__tests__/identification`, `src/utils` — 41 suites / 214 tests passed; `tsc --noEmit --moduleResolution bundler --module esnext` clean; scoped ESLint 0 errors (warnings only). Not run: device/live API checks. Owner unassigned.
+
 ## 2026-12-17 — Feed review fixes: reply counts, newest comments, load more
 
 - Reply counts: `subscribeToComments` now maps the comment doc's `replyCount` (written by `addReply`); `CommentItem` uses `max(replyCount, loaded replies)` for the "N replies" label and the open-thread toggle, so a comment with replies no longer shows "Reply" / opens the composer.

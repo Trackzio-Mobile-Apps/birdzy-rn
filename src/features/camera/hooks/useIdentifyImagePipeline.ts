@@ -97,7 +97,7 @@ export function useIdentifyImagePipeline(params: {
 
         await submitProcessedImageForIdentify({
           image: primary,
-          extraImages: list.slice(1),
+          // multi-image: extraImages: list.slice(1),
           displayImage: primary,
           navigation,
           isPremium,

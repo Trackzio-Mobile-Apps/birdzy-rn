@@ -13,4 +13,6 @@ export function formatDailyLimitResetCountdown(ms: number): string {
   return `${hours}h:${String(minutes).padStart(2, "0")}m`;
 }
 
-export const MAX_CAMERA_IDENTIFY_IMAGES = 2;
+/** Single-image identify (multi-image flow kept in comments; see captureReview.ts). */
+export const MAX_CAMERA_IDENTIFY_IMAGES = 1;
+// multi-image: export const MAX_CAMERA_IDENTIFY_IMAGES = 2;

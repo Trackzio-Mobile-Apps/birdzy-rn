@@ -389,3 +389,7 @@ Device acceptance remains open: compare camera and gallery crop entry with Plant
 ## 15 December 2026 — merged integration audit
 
 See [the integration audit](../audits/integration-audit-2026-12-15.md) for branch selection, backup stashes, reproducible checks and unresolved acceptance. Automated regression coverage now includes catalogue reset/out-of-order reads, independent wishlist rollback/duplicate requests, ordered AI allowance checks, and invalid/missing-destination version prompts. Native, store, live backend and physical-device acceptance remain open.
+
+## Single-image identify — 17 December 2026
+
+Device check (owner unassigned): capture or gallery → crop → review must show one photo and Identify Bird only (no Add Another Photo, no empty second slot). No closer-photo tip after crop or on return to camera. Identify must send a single image. Removing the photo returns to camera; a second crop (e.g. back then recapture) replaces the first. Automated: `__tests__/camera/captureReview.test.ts`, `captureDesigns.test.tsx`, `captureMultiSubmit.test.ts`.

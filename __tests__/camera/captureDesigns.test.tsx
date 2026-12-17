@@ -73,17 +73,16 @@ afterEach(async () => {
   await act(async () => tree?.unmount());
   mockDark = false;
 });
-it("retains distinct photo-removal, retake and identification actions", async () => {
+it("single-image review offers removal and Identify Bird only (no Add Another / Retake)", async () => {
   const onRemove = jest.fn(),
-    onRetake = jest.fn(),
     onAddAnother = jest.fn(),
     onIdentify = jest.fn(),
     onBack = jest.fn();
   await act(async () => {
     tree = create(
       <CapturePhotoReview
-        images={images}
-        {...{ onRemove, onRetake, onAddAnother, onIdentify, onBack }}
+        images={images.slice(0, 1)}
+        {...{ onRemove, onAddAnother, onIdentify, onBack }}
       />
     );
   });
@@ -92,28 +91,27 @@ it("retains distinct photo-removal, retake and identification actions", async ()
       .source.uri
   ).toBe(images[0].uri);
   expect(
-    tree.root.findByProps({ accessibilityLabel: "Selected bird photo 2" }).props
-      .source.uri
-  ).toBe(images[1].uri);
+    tree.root.findAllByProps({ accessibilityLabel: "Add Another Photo" })
+  ).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({ accessibilityLabel: "Add another photo" })
+  ).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({ accessibilityLabel: "Retake photos" })
+  ).toHaveLength(0);
   await act(async () =>
     tree.root
-      .findByProps({ accessibilityLabel: "Remove photo 2" })
+      .findByProps({ accessibilityLabel: "Remove photo 1" })
       .props.onPress()
   );
-  expect(onRemove).toHaveBeenCalledWith(1);
-  await act(async () =>
-    tree.root
-      .findByProps({ accessibilityLabel: "Retake photos" })
-      .props.onPress()
-  );
+  expect(onRemove).toHaveBeenCalledWith(0);
   await act(async () =>
     tree.root
       .findByProps({ accessibilityLabel: "Identify Bird" })
       .props.onPress()
   );
-  expect(onRetake).toHaveBeenCalledTimes(1);
-  expect(onAddAnother).not.toHaveBeenCalled();
   expect(onIdentify).toHaveBeenCalledTimes(1);
+  expect(onAddAnother).not.toHaveBeenCalled();
 });
 it.each([false, true])(
   "uses the themed popup, 60%% backdrop and two dismiss controls (dark=%s)",
@@ -148,10 +146,9 @@ it("disables photo mutation and identification while submission is busy", async 
   await act(async () => {
     tree = create(
       <CapturePhotoReview
-        images={images}
+        images={images.slice(0, 1)}
         busy
         onRemove={jest.fn()}
-        onAddAnother={jest.fn()}
         onIdentify={jest.fn()}
         onBack={jest.fn()}
       />
@@ -162,43 +159,7 @@ it("disables photo mutation and identification while submission is busy", async 
       .disabled
   ).toBe(true);
   expect(
-    tree.root.findByProps({ accessibilityLabel: "Retake photos" }).props
-      .disabled
-  ).toBe(true);
-  expect(
     tree.root.findByProps({ accessibilityLabel: "Identify Bird" }).props
       .disabled
   ).toBe(true);
-});
-
-it("shows the single-photo review with an empty add slot and preserves removal identity", async () => {
-  const add = jest.fn(),
-    remove = jest.fn();
-  await act(async () => {
-    tree = create(
-      <CapturePhotoReview
-        images={[images[0]]}
-        onBack={jest.fn()}
-        onRemove={remove}
-        onAddAnother={add}
-        onIdentify={jest.fn()}
-      />
-    );
-  });
-  expect(
-    tree.root.findByProps({ accessibilityLabel: "Selected bird photo 1" }).props
-      .source.uri
-  ).toBe(images[0].uri);
-  await act(async () =>
-    tree.root
-      .findByProps({ accessibilityLabel: "Add another photo" })
-      .props.onPress()
-  );
-  expect(add).toHaveBeenCalledTimes(1);
-  await act(async () =>
-    tree.root
-      .findByProps({ accessibilityLabel: "Remove photo 1" })
-      .props.onPress()
-  );
-  expect(remove).toHaveBeenCalledWith(0);
 });

@@ -797,7 +797,7 @@ export const CameraScreen: React.FC = () => {
     }, [refreshPhotoLimit])
   );
 
-  // Identify flow supports up to two preview images before submit.
+  // Identify is single-image (multi-image flow: up to two preview images; see captureReview.ts).
 
   const openGallery = useCallback(() => {
     if (isNativeDialogActive) return;
@@ -975,7 +975,8 @@ export const CameraScreen: React.FC = () => {
     setShowHint(false);
     setShowTipsModal(false);
     setIsAddingAnotherPhoto(true);
-    closerPhotoPrompt.request();
+    // Single-image identify: no closer-photo / angle tip. Multi-image flow:
+    // closerPhotoPrompt.request();
     restoreCameraSession();
   }, [restoreCameraSession, closerPhotoPrompt.request]);
 
@@ -1015,12 +1016,12 @@ export const CameraScreen: React.FC = () => {
         busy={isProcessing}
         images={selectedImages}
         onRemove={removePhoto}
-        onAddAnother={handleAddAnotherPhoto}
-        onRetake={() => {
-          setSelectedImages([]);
-          setIsAddingAnotherPhoto(false);
-          restoreCameraSession();
-        }}
+        // multi-image: onAddAnother={handleAddAnotherPhoto}
+        // multi-image: onRetake={() => {
+        //   setSelectedImages([]);
+        //   setIsAddingAnotherPhoto(false);
+        //   restoreCameraSession();
+        // }}
         onIdentify={() => void submit()}
         onBack={() => {
           setSelectedImages([]);
