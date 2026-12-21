@@ -1,3 +1,4 @@
+import { submitFeedCommentMutation } from "./feedCommentMutation.service";
 import { coalesceInFlight } from "../../utils/coalesceInFlight";
 /**
  * Firestore Feed Service
@@ -516,59 +517,29 @@ class FeedService {
   async addComment(
     postId: string,
     userId: string,
-    userName: string,
-    userAvatar: string | undefined,
+    _userName: string,
+    _userAvatar: string | undefined,
     content: string
   ): Promise<string> {
-    if (!isFirebaseInitialized()) {
-      throw new Error("Firebase is not available");
-    }
-    const FieldValue = this.getFieldValue();
-    const commentsRef = this.getFirestore()
-      .collection(this.COLLECTION)
-      .doc(postId)
-      .collection("comments");
+    const commentId = this.getFirestore().collection(this.COLLECTION).doc(postId).collection("comments").doc().id;
+    await submitFeedCommentMutation(userId, { action: "create", postId, commentId, content: content.trim() });
+    return commentId;
+  }
 
-    const docRef = await commentsRef.add({
-      userId,
-      userName,
-      userAvatar: userAvatar ?? null,
-      content: content.trim(),
-      likes: [],
-      createdAt: FieldValue.serverTimestamp(),
-    });
+  /** Firebase validates the existing app session and applies owner-checked transactions. */
+  async editComment(postId: string, commentId: string, userId: string, content: string, replyId?: string): Promise<void> {
+    if (!content.trim()) throw new Error("Enter a comment.");
+    await submitFeedCommentMutation(userId, { action: "edit", postId, commentId, content: content.trim(), ...(replyId ? { replyId } : {}) });
+  }
 
-    await this.getFirestore()
-      .collection(this.COLLECTION)
-      .doc(postId)
-      .update({
-        comments: FieldValue.increment(1),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+  async deleteComment(postId: string, commentId: string, userId: string, replyId?: string): Promise<boolean> {
+    const result = await submitFeedCommentMutation(userId, { action: "delete", postId, commentId, ...(replyId ? { replyId } : {}) });
+    return result.changed;
+  }
 
-    // In-app notification for post owner (Firebase only, no external backend)
-    try {
-      const postDoc = await this.getFirestore()
-        .collection(this.COLLECTION)
-        .doc(postId)
-        .get();
-      const postData = postDoc.data() as { userId?: string } | undefined;
-      const postOwnerId = postData?.userId;
-      if (postOwnerId && postOwnerId !== userId && isFirebaseInitialized()) {
-        await this.writeFeedNotification(postOwnerId, {
-          type: "comment",
-          actorUserId: userId,
-          actorUserName: userName,
-          postId,
-          commentId: docRef.id,
-          content: content.trim().slice(0, 100),
-        });
-      }
-    } catch (e) {
-      if (__DEV__) console.warn("writeFeedNotification (comment) failed:", e);
-    }
-
-    return docRef.id;
+  async reportComment(userId: string, postId: string, commentId: string, reason: string, replyId?: string): Promise<void> {
+    if (!reason.trim()) throw new Error("Enter a report message.");
+    await submitFeedCommentMutation(userId, { action: "report", postId, commentId, reason: reason.trim(), ...(replyId ? { replyId } : {}) });
   }
 
   /**
@@ -601,6 +572,7 @@ class FeedService {
             content: string;
             likes: string[];
             replyCount?: number;
+            isDeleted?: boolean;
             createdAt: FirebaseFirestoreTypes.Timestamp;
           };
           const likes = data.likes || [];
@@ -608,11 +580,12 @@ class FeedService {
             id: doc.id,
             userName: data.userName ?? "User",
             userAvatar: data.userAvatar,
-            content: data.content ?? "",
+            content: data.isDeleted ? "[Comment deleted]" : data.content ?? "",
             timestamp: this.formatTimestamp(data.createdAt),
             likes: likes.length,
             isLiked: currentUserId ? likes.includes(currentUserId) : false,
-            isMyComment: currentUserId ? data.userId === currentUserId : false,
+            isMyComment: !data.isDeleted && !!currentUserId && data.userId === currentUserId,
+            isDeleted: !!data.isDeleted,
             replyCount:
               typeof data.replyCount === "number" && data.replyCount > 0
                 ? data.replyCount
@@ -723,27 +696,11 @@ class FeedService {
     commentId: string,
     userId: string
   ): Promise<boolean> {
-    if (!isFirebaseInitialized()) {
-      throw new Error("Firebase is not available");
-    }
-    const commentRef = this.getFirestore()
-      .collection(this.COLLECTION)
-      .doc(postId)
-      .collection("comments")
-      .doc(commentId);
-    const doc = await commentRef.get();
-    if (!doc.exists) throw new Error("Comment not found");
-    const data = doc.data() as { likes?: string[] };
-    const likes = data.likes || [];
-    const isLiked = likes.includes(userId);
-    const FieldValue = this.getFieldValue();
-    if (isLiked) {
-      await commentRef.update({ likes: FieldValue.arrayRemove(userId) });
-      return false;
-    } else {
-      await commentRef.update({ likes: FieldValue.arrayUnion(userId) });
-      return true;
-    }
+    const snapshot = await this.getFirestore().collection(this.COLLECTION).doc(postId).collection("comments").doc(commentId).get();
+    if (!snapshot.exists) throw new Error("Comment not found");
+    const liked = !(snapshot.data()?.likes ?? []).includes(userId);
+    await submitFeedCommentMutation(userId, { action: "like", postId, commentId, liked });
+    return liked;
   }
 
   /**
@@ -753,56 +710,13 @@ class FeedService {
     postId: string,
     commentId: string,
     userId: string,
-    userName: string,
-    userAvatar: string | undefined,
+    _userName: string,
+    _userAvatar: string | undefined,
     content: string
   ): Promise<string> {
-    if (!isFirebaseInitialized()) {
-      throw new Error("Firebase is not available");
-    }
-    const FieldValue = this.getFieldValue();
-    const commentRef = this.getFirestore()
-      .collection(this.COLLECTION)
-      .doc(postId)
-      .collection("comments")
-      .doc(commentId);
-    const repliesRef = commentRef.collection("replies");
-    const docRef = await repliesRef.add({
-      userId,
-      userName,
-      userAvatar: userAvatar ?? null,
-      content: content.trim(),
-      likes: [],
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    await commentRef.update({
-      replyCount: FieldValue.increment(1),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    // In-app notification for post owner (same as top-level comment)
-    try {
-      const postDoc = await this.getFirestore()
-        .collection(this.COLLECTION)
-        .doc(postId)
-        .get();
-      const postData = postDoc.data() as { userId?: string } | undefined;
-      const postOwnerId = postData?.userId;
-      if (postOwnerId && postOwnerId !== userId && isFirebaseInitialized()) {
-        await this.writeFeedNotification(postOwnerId, {
-          type: "comment",
-          actorUserId: userId,
-          actorUserName: userName,
-          postId,
-          commentId,
-          content: content.trim().slice(0, 100),
-        });
-      }
-    } catch (e) {
-      if (__DEV__) console.warn("writeFeedNotification (reply) failed:", e);
-    }
-
-    return docRef.id;
+    const replyId = this.getFirestore().collection(this.COLLECTION).doc(postId).collection("comments").doc(commentId).collection("replies").doc().id;
+    await submitFeedCommentMutation(userId, { action: "create", postId, commentId, replyId, content: content.trim() });
+    return replyId;
   }
 
   /**
@@ -814,29 +728,11 @@ class FeedService {
     replyId: string,
     userId: string
   ): Promise<boolean> {
-    if (!isFirebaseInitialized()) {
-      throw new Error("Firebase is not available");
-    }
-    const replyRef = this.getFirestore()
-      .collection(this.COLLECTION)
-      .doc(postId)
-      .collection("comments")
-      .doc(commentId)
-      .collection("replies")
-      .doc(replyId);
-    const doc = await replyRef.get();
-    if (!doc.exists) throw new Error("Reply not found");
-    const data = doc.data() as { likes?: string[] };
-    const likes = data.likes || [];
-    const isLiked = likes.includes(userId);
-    const FieldValue = this.getFieldValue();
-    if (isLiked) {
-      await replyRef.update({ likes: FieldValue.arrayRemove(userId) });
-      return false;
-    } else {
-      await replyRef.update({ likes: FieldValue.arrayUnion(userId) });
-      return true;
-    }
+    const snapshot = await this.getFirestore().collection(this.COLLECTION).doc(postId).collection("comments").doc(commentId).collection("replies").doc(replyId).get();
+    if (!snapshot.exists) throw new Error("Reply not found");
+    const liked = !(snapshot.data()?.likes ?? []).includes(userId);
+    await submitFeedCommentMutation(userId, { action: "like", postId, commentId, replyId, liked });
+    return liked;
   }
 
   /**

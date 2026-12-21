@@ -1,6 +1,11 @@
 import type { PlanId } from "../../../config/subscriptionConfig";
 
-export type SubscriptionPlanKind = "week" | "month" | "year" | "lifetime" | "unknown";
+export type SubscriptionPlanKind =
+  | "week"
+  | "month"
+  | "year"
+  | "lifetime"
+  | "unknown";
 
 export function getPlanKindFromId(
   planId?: string | null
@@ -83,9 +88,9 @@ export function getRemainingRenewalTime(renewalDate: Date) {
   return { days, hours, minutes, seconds };
 }
 
-/** Weekly / Monthly / Yearly subscribers can switch; lifetime cannot. */
-export function canSwitchPlan(kind: SubscriptionPlanKind): boolean {
-  return kind === "week" || kind === "month" || kind === "year";
+/** Plan switching and downgrading are deferred to V2. */
+export function canSwitchPlan(_kind: SubscriptionPlanKind): boolean {
+  return false;
 }
 
 /** Short-term subscribers only see upgrade paths (yearly + lifetime). */

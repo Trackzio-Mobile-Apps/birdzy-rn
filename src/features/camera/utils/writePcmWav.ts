@@ -242,3 +242,64 @@ export async function pcm16WavReport(uri: string): Promise<Record<string, unknow
     sha256: await RNFS.hash(path, "sha256"),
   };
 }
+
+/** Export only the selected complete PCM frames; source remains intact for retry. */
+export async function cropPcm16WavFile(
+  uri: string,
+  startSec: number,
+  durationSec: number
+): Promise<string> {
+  if (
+    !Number.isFinite(startSec) ||
+    startSec < 0 ||
+    !Number.isFinite(durationSec) ||
+    durationSec <= 0
+  ) {
+    throw new Error("Invalid recording selection.");
+  }
+  const normalized = await ensurePcm16WavFile(uri);
+  const buffer = base64ToArrayBuffer(
+    await RNFS.readFile(normalized.replace(/^file:\/\//, ""), "base64")
+  );
+  const view = new DataView(buffer);
+  let channels = 0;
+  let sampleRate = 0;
+  let dataOffset = 0;
+  let dataSize = 0;
+  for (let offset = 12; offset + 8 <= buffer.byteLength; ) {
+    const size = view.getUint32(offset + 4, true);
+    const body = offset + 8;
+    const id = readFourCC(view, offset);
+    if (id === "fmt ") {
+      channels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+    } else if (id === "data") {
+      dataOffset = body;
+      dataSize = size;
+    }
+    offset = body + size + (size % 2);
+  }
+  const totalFrames = dataSize / (channels * 2);
+  const firstFrame = Math.round(startSec * sampleRate);
+  const frames = Math.round(durationSec * sampleRate);
+  // Allow sub-frame rounding only; never silently upload a shorter selection.
+  if (
+    !channels ||
+    !sampleRate ||
+    frames <= 0 ||
+    firstFrame + frames > totalFrames + 1
+  ) {
+    throw new Error("Recording selection exceeds the available audio.");
+  }
+  const count = Math.min(frames, totalFrames - firstFrame) * channels;
+  const pcm = new Int16Array(count);
+  for (let i = 0; i < count; i += 1) {
+    pcm[i] = view.getInt16(dataOffset + (firstFrame * channels + i) * 2, true);
+  }
+  return writePcmChunksToWavFile(
+    [pcm],
+    sampleRate,
+    channels,
+    `bird-crop-${Date.now()}.wav`
+  );
+}

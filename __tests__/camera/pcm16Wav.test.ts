@@ -62,3 +62,32 @@ test("rejects short headers", async () => {
   input(Buffer.alloc(20));
   await expect(ensurePcm16WavFile("file:///bad.wav")).rejects.toThrow();
 });
+
+test("exports the selected PCM frames with a matching WAV header", async () => {
+  const {
+    cropPcm16WavFile,
+  } = require("../../src/features/camera/utils/writePcmWav");
+  const b = wav(1, 16, 22050 * 2 * 3);
+  b.writeInt16LE(1234, 44 + 22050 * 2);
+  b.writeInt16LE(-2345, 44 + 22050 * 2 + 2);
+  input(b);
+  await cropPcm16WavFile("file:///record.wav", 1, 1);
+  const out = Buffer.from(
+    (RNFS.writeFile as jest.Mock).mock.calls[0][1],
+    "base64"
+  );
+  expect(out.readUInt32LE(40)).toBe(22050 * 2);
+  expect(out.readUInt32LE(4)).toBe(out.length - 8);
+  expect(out.readInt16LE(44)).toBe(1234);
+  expect(out.readInt16LE(46)).toBe(-2345);
+  expect(b.length).toBe(44 + 22050 * 2 * 3);
+});
+
+test("rejects crop outside the recording instead of uploading the full file", async () => {
+  const {
+    cropPcm16WavFile,
+  } = require("../../src/features/camera/utils/writePcmWav");
+  input(wav());
+  await expect(cropPcm16WavFile("file:///record.wav", 1, 10)).rejects.toThrow();
+  expect(RNFS.writeFile).not.toHaveBeenCalled();
+});

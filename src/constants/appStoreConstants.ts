@@ -53,3 +53,19 @@ export function getAppStoreUrl(): string {
     ? APP_STORE_CONSTANTS.IOS_APP_STORE_URL
     : APP_STORE_CONSTANTS.ANDROID_PLAY_STORE_URL;
 }
+
+/** All configured platform links for a feed share, without inventing a missing iOS listing. */
+export function getAppStoreUrls(): string[] {
+  let ios = APP_STORE_CONSTANTS.IOS_APP_STORE_URL;
+  let android: string = APP_STORE_CONSTANTS.ANDROID_PLAY_STORE_URL;
+  try {
+    const {
+      getRemoteConfigValue,
+    } = require("../services/remoteConfig/remoteConfig.service");
+    ios = getRemoteConfigValue("iosAppStoreUrl") || ios;
+    android = getRemoteConfigValue("androidPlayStoreUrl") || android;
+  } catch {
+    /* Use configured static links until Remote Config is ready. */
+  }
+  return [...new Set([ios, android].filter(Boolean))];
+}

@@ -32,41 +32,14 @@ service cloud.firestore {
       // Delete: app only shows delete for own posts; allow delete so owner can delete (Firestore rules cannot verify backend JWT).
       allow delete: if true;
 
-      // Comments subcollection (posts/{postId}/comments) - feed.service uses this path.
-      // App uses backend-only auth (no Firebase Auth), so we allow create when payload shape is valid.
+      // Comment identity/content/counters are written only by the authenticated Firebase
+      // function (Admin SDK). Native listeners remain public; no client ownership bypass.
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if request.resource.data.userId is string
-          && request.resource.data.userId != ''
-          && request.resource.data.userName is string
-          && request.resource.data.content is string
-          && request.resource.data.createdAt != null
-          && request.resource.data.likes is list;
-        // Allow update for likes (and replyCount/updatedAt) without Firebase Auth; restrict other changes to owner when authenticated
-        allow update: if (resource.data.userId == request.resource.data.userId
-          && resource.data.userName == request.resource.data.userName
-          && resource.data.content == request.resource.data.content
-          && resource.data.createdAt == request.resource.data.createdAt
-          && request.resource.data.likes is list)
-          || (isAuthenticated() && resource.data.userId == request.auth.uid);
-        allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
-
-        // Replies subcollection (posts/{postId}/comments/{commentId}/replies)
+        allow write: if false;
         match /replies/{replyId} {
           allow read: if true;
-          allow create: if request.resource.data.userId is string
-            && request.resource.data.userId != ''
-            && request.resource.data.userName is string
-            && request.resource.data.content is string
-            && request.resource.data.createdAt != null
-            && request.resource.data.likes is list;
-          allow update: if (resource.data.userId == request.resource.data.userId
-            && resource.data.userName == request.resource.data.userName
-            && resource.data.content == request.resource.data.content
-            && resource.data.createdAt == request.resource.data.createdAt
-            && request.resource.data.likes is list)
-            || (isAuthenticated() && resource.data.userId == request.auth.uid);
-          allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+          allow write: if false;
         }
       }
     }
@@ -186,9 +159,11 @@ service cloud.firestore {
       allow update: if false;
     }
     
-    // Reports collection (post reports for moderation)
+    // Legacy post-report payloads remain compatible. Comment/reply reports with
+    // target context are Admin-only so their reporter identity cannot be forged.
     match /reports/{reportId} {
-      allow create: if request.resource.data.postId is string
+      allow create: if request.resource.data.keys().hasOnly(['postId', 'reportedBy', 'reason', 'createdAt'])
+        && request.resource.data.postId is string
         && request.resource.data.reportedBy is string
         && request.resource.data.reportedBy.size() > 0;
       allow read, update, delete: if false;

@@ -1,3 +1,5 @@
+import { showAlert } from "../../../store/alert.store";
+import { useDeferredModalOpen } from "../../../hooks/useDeferredModalOpen";
 import Clipboard from "@react-native-clipboard/clipboard";
 import { CommentActionSheet } from "../components/CommentActionSheet";
 /**
@@ -70,6 +72,46 @@ export const PostDetailsScreen: React.FC = () => {
     null
   );
   const [selectedReplyId, setSelectedReplyId] = useState<string | null>(null);
+  type CommentTarget = { commentId: string; replyId?: string; content: string };
+  const [commentDialog, setCommentDialog] = useState<(CommentTarget & { mode: "edit" | "report" }) | null>(null);
+  const pendingCommentAction = useRef<(() => void) | null>(null);
+  const openCommentAction = useDeferredModalOpen(() => {
+    const action = pendingCommentAction.current;
+    pendingCommentAction.current = null;
+    action?.();
+  });
+  const selectedComment = comments.find(item => item.id === selectedCommentId);
+  const selectedReply = selectedComment?.replies?.find(item => item.id === selectedReplyId);
+  const selectedCommentIsOwner = selectedReplyId ? !!selectedReply?.isMyReply : !!selectedComment?.isMyComment;
+  const captureCommentTarget = (): CommentTarget | null => selectedCommentId ? {
+    commentId: selectedCommentId, replyId: selectedReplyId ?? undefined,
+    content: (selectedReplyId ? selectedReply?.content : selectedComment?.content) ?? "",
+  } : null;
+  const showCommentDialog = (mode: "edit" | "report") => {
+    const target = captureCommentTarget();
+    if (!target) return;
+    pendingCommentAction.current = () => setCommentDialog({ ...target, mode });
+    openCommentAction();
+  };
+  const confirmDeleteComment = () => {
+    const target = captureCommentTarget();
+    if (!target) return;
+    pendingCommentAction.current = () => showAlert("Delete comment?", "This action cannot be undone. Replies from other people will be preserved.", {
+      primaryText: "Delete", secondaryText: "Cancel",
+      onPrimary: async () => {
+        if (!user?.id) return;
+        try {
+          const changed = await feedService.deleteComment(postId, target.commentId, user.id, target.replyId);
+          showToast("Comment deleted", "success");
+          if (!target.replyId && changed) setPost(previous => previous ? { ...previous, comments: Math.max(0, previous.comments - 1) } : previous);
+        } catch (error) {
+          showToast("Could not delete this comment. Please try again.", "error");
+        }
+      },
+    });
+    openCommentAction();
+  };
+
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | null>(
     null
   );
@@ -78,6 +120,7 @@ export const PostDetailsScreen: React.FC = () => {
   >(undefined);
   const moreButtonRef = useRef<View>(null);
   const commentInputRef = useRef<TextInput>(null);
+  const pendingCommentLikes = useRef(new Set<string>());
 
   const likeIcon = isDark ? Images.feedLikeDark : Images.feedLike;
   const likeIconSelected = isDark
@@ -193,7 +236,7 @@ export const PostDetailsScreen: React.FC = () => {
   const handleShare = async () => {
     if (!post) return;
     const { sharePost } = require("../../../utils/shareUtils");
-    await sharePost(postId, post.content || "", post.image);
+    await sharePost(postId, post.content || "", post.image, post.title, post.imageUrls);
   };
 
   const handleAddComment = async () => {
@@ -245,25 +288,26 @@ export const PostDetailsScreen: React.FC = () => {
   };
 
   const handleCommentLike = async (commentId: string) => {
-    if (!user?.id) return;
+    if (!user?.id || pendingCommentLikes.current.has(commentId)) return;
+    pendingCommentLikes.current.add(commentId);
     try {
       const comment = comments.find((c) => c.id === commentId);
       if (!comment) return;
-      await feedService.toggleCommentLike(postId, commentId, user.id);
+      const liked = await feedService.toggleCommentLike(postId, commentId, user.id);
       setComments((prev) =>
         prev.map((c) =>
           c.id === commentId
             ? {
                 ...c,
-                isLiked: !c.isLiked,
-                likes: c.likes + (c.isLiked ? -1 : 1),
+                isLiked: liked,
+                likes: Math.max(0, c.likes + (liked === !!c.isLiked ? 0 : liked ? 1 : -1)),
               }
             : c
         )
       );
     } catch (e) {
-      console.error("Error toggling comment like:", e);
-    }
+      showToast("Could not update this like. Please retry.", "error");
+    } finally { pendingCommentLikes.current.delete(commentId); }
   };
 
   const handleLoadReplies = useCallback(
@@ -285,9 +329,11 @@ export const PostDetailsScreen: React.FC = () => {
   };
 
   const handleReplyLike = async (commentId: string, replyId: string) => {
-    if (!user?.id) return;
+    const key = `${commentId}:${replyId}`;
+    if (!user?.id || pendingCommentLikes.current.has(key)) return;
+    pendingCommentLikes.current.add(key);
     try {
-      await feedService.toggleReplyLike(postId, commentId, replyId, user.id);
+      const liked = await feedService.toggleReplyLike(postId, commentId, replyId, user.id);
       setComments((prev) =>
         prev.map((c) => {
           if (c.id !== commentId || !c.replies) return c;
@@ -297,8 +343,8 @@ export const PostDetailsScreen: React.FC = () => {
               r.id === replyId
                 ? {
                     ...r,
-                    isLiked: !r.isLiked,
-                    likes: r.likes + (r.isLiked ? -1 : 1),
+                    isLiked: liked,
+                    likes: Math.max(0, r.likes + (liked === !!r.isLiked ? 0 : liked ? 1 : -1)),
                   }
                 : r
             ),
@@ -306,8 +352,8 @@ export const PostDetailsScreen: React.FC = () => {
         })
       );
     } catch (e) {
-      console.error("Error toggling reply like:", e);
-    }
+      showToast("Could not update this like. Please retry.", "error");
+    } finally { pendingCommentLikes.current.delete(key); }
   };
 
   const handleDeletePost = async () => {
@@ -354,6 +400,7 @@ export const PostDetailsScreen: React.FC = () => {
   }, []);
 
   const surfaceColor = theme.colors.surfacePrimary;
+  const visibleComments = comments.filter(item => !item.isDeleted || (item.replyCount ?? 0) > 0);
   const canSend = commentText.trim().length > 0;
   const currentUserName = user?.name ?? user?.email ?? "You";
 
@@ -473,14 +520,17 @@ export const PostDetailsScreen: React.FC = () => {
                 </Text>
               ) : null}
 
-              {post.image ? (
-                <CachedRemoteImage
-                  uri={post.image}
-                  style={styles.postImage}
-                  borderRadius={12}
-                  resizeMode="cover"
-                />
-              ) : null}
+              {(post.imageUrls?.length ? post.imageUrls : post.image ? [post.image] : []).map(
+                (uri) => (
+                  <CachedRemoteImage
+                    key={uri}
+                    uri={uri}
+                    style={styles.postImage}
+                    borderRadius={12}
+                    resizeMode="cover"
+                  />
+                )
+              )}
             </View>
 
             <View
@@ -548,7 +598,7 @@ export const PostDetailsScreen: React.FC = () => {
                 </View>
               )}
 
-              {comments.length === 0 ? (
+              {visibleComments.length === 0 ? (
                 <Text
                   variant="body"
                   size="small"
@@ -571,14 +621,14 @@ export const PostDetailsScreen: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                 ) : null}
-                {comments.map((comment, index) => (
+                {visibleComments.map((comment, index) => (
                   <CommentItem
                     key={comment.id}
                     comment={comment}
                     onReply={handleReply}
                     onLoadReplies={handleLoadReplies}
-                    onLike={handleCommentLike}
-                    onOptions={(commentId, _isMyComment) => {
+                    onLike={comment.isDeleted ? undefined : handleCommentLike}
+                    onOptions={comment.isDeleted ? undefined : (commentId, _isMyComment) => {
                       setSelectedCommentId(commentId);
                       setSelectedReplyId(null);
                     }}
@@ -653,12 +703,39 @@ export const PostDetailsScreen: React.FC = () => {
 
         <CommentActionSheet
           visible={selectedCommentId != null}
+          isOwner={selectedCommentIsOwner}
+          onEdit={() => showCommentDialog("edit")}
+          onDelete={confirmDeleteComment}
+          onReport={() => showCommentDialog("report")}
           onClose={() => { setSelectedCommentId(null); setSelectedReplyId(null); }}
           onReply={() => { if (selectedCommentId) handleReply(selectedCommentId); }}
           onCopy={() => {
             const selected = comments.find((item) => item.id === selectedCommentId);
             const text = selectedReplyId ? selected?.replies?.find((item) => item.id === selectedReplyId)?.content : selected?.content;
             if (text) { Clipboard.setString(text); showToast("Comment copied", "success"); }
+          }}
+        />
+
+        <ReportModal
+          visible={commentDialog != null}
+          onClose={() => setCommentDialog(null)}
+          variant="post"
+          title={commentDialog?.mode === "edit" ? "Edit comment" : "Report comment"}
+          description={commentDialog?.mode === "edit" ? "Update your comment." : "Tell us why this comment should be reviewed."}
+          submitLabel={commentDialog?.mode === "edit" ? "Save" : "Submit report"}
+          initialMessage={commentDialog?.mode === "edit" ? commentDialog.content : ""}
+          onSubmit={async message => {
+            if (!user?.id || !commentDialog) throw new Error("Please sign in to continue.");
+            try {
+              if (commentDialog.mode === "edit") {
+                await feedService.editComment(postId, commentDialog.commentId, user.id, message, commentDialog.replyId);
+              } else {
+                await feedService.reportComment(user.id, postId, commentDialog.commentId, message, commentDialog.replyId);
+              }
+              showToast(commentDialog.mode === "edit" ? "Comment updated" : "Report submitted", "success");
+            } catch (error) {
+              throw new Error(commentDialog.mode === "edit" ? "Could not update this comment. Please try again." : "Could not submit your report. Please try again.");
+            }
           }}
         />
 

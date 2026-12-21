@@ -24,9 +24,9 @@ Simulator/emulator mic behavior is not sufficient.
 ### Timer & minimum duration
 
 - [ ] Timer advances smoothly (wall-clock based)
-- [ ] Stop disabled before **9 seconds**
-- [ ] Stop enabled at/after **9 seconds**
-- [ ] Guidance text: "Please record at least 9 seconds"
+- [ ] Stop disabled before **10 seconds**
+- [ ] Stop enabled at/after **10 seconds**
+- [ ] Guidance text: "Please record at least 10 seconds"
 
 ### Pause / resume
 
@@ -60,9 +60,9 @@ Simulator/emulator mic behavior is not sufficient.
 
 - [ ] **60 s** recording — spectrogram smooth, no crash, stop works
 - [ ] **60 s** auto-stop or manual stop at cap — no crash, valid file
-- [ ] Crop editor: valid selected preset required; 9/18/27s presets retained; max identify window 27s; legacy 9s clips remain supported
+- [ ] Crop editor: valid selected preset required; 10/15/25s presets; max identify window 25s; legacy clips shorter than 10s cannot be re-identified
 - [ ] During crop analyze: Back cancels analyze and stays on crop (does not jump to entry/results)
-- [ ] Library Unknown opens preview without crop options; Try again opens method chooser and Sound opens crop. Crop menu opens editor directly. Duration probe blocks under 9s; a saved 9s clip retains a 9s preset.
+- [ ] Library Unknown opens preview without crop options; Try again opens method chooser and Sound opens crop. Crop menu opens editor directly. Duration probe blocks under 10s; a saved 10s clip retains a 10s preset.
 
 ### Environments
 
@@ -187,3 +187,7 @@ The old local dev-release artifact’s R8 usage report removed the Nitro audio i
 The signing certificate itself does not grant audio playback permissions; the critical debug/release difference here is R8 shrinking and the artifact contents. A dev-release check uses the configured dev certificate and does not establish production-keystore or iOS acceptance.
 
 Audit follow-up: the old release also crashed at startup with `Listener must not be null` in geolocation. The Android one-shot callback now unsubscribes itself instead of the shared mutable callback field; native rebuild/acceptance is pending. User requested that builds be left to them; no new signed APK playback pass is claimed.
+
+## 19 December 2026 selected audio acceptance
+
+- [ ] Verify a nonzero crop start exports the selected segment, not the full original WAV. Inspect uploaded duration and listen to the saved recording on each platform. Automated PCM frame/header coverage passes; physical-device acceptance remains open.

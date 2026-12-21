@@ -61,7 +61,7 @@ export interface ChatMessage {
   timestamp: Date;
 }
 
-async function ensureLocalAudioUri(uri: string): Promise<string> {
+export async function ensureLocalAudioUri(uri: string): Promise<string> {
   const trimmed = uri.trim();
   if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
     return trimmed.startsWith("file://") ? trimmed : `file://${trimmed}`;

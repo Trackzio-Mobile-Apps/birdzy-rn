@@ -235,3 +235,11 @@ Manual Explore locations use `src/features/explore/exploreLocationSession.ts`, a
 If Xcode reports `failed writing unit data: failed to create temporary file` under `DerivedData/Birdzy-*/Index.noindex`, check free disk space first (`df -h /System/Volumes/Data`). This machine had only 5.6 GiB free. Quit active builds before removing the affected Birdzy `Index.noindex` cache; Xcode regenerates it. Do not edit gRPC sources or delete Podfile.lock to resolve an index storage error. Free additional space if the error returns; cache deletion alone does not establish the root cause.
 
 The iOS/CocoaPods Ruby wrapper now selects `/Applications/Xcode.app/Contents/Developer` when the system selection is `/Library/Developer/CommandLineTools`. An explicit `DEVELOPER_DIR` is preserved. This covers `npm run ios`, `ios:dev`, `ios:prod` and pod commands. For direct `xcodebuild` / archive commands, set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` or select Xcode in Xcode Settings → Locations → Command Line Tools.
+
+## Native feed sharing — 19 December 2026
+
+`react-native-share` is pinned to 12.2.0 in the manifest/lockfiles. CocoaPods integration was run and RNShare is in `ios/Podfile.lock`; Android autolinks its FileProvider. Standard share-sheet use needs no new permission or social-app package queries. Image files use `CachesDirectoryPath/birdzy-feed-shares`, are retained for recipient reads, and files older than 24 hours are pruned on the next share. A native rebuild is required for installed binaries; builds were stopped on user instruction.
+
+## Firebase Feed function tests — 19 December 2026
+
+The Node 22 package under `functions/` owns authenticated comment/reply writes. `npm run test:feed-functions` runs isolated Node tests; root Jest excludes that directory and tests the mobile HTTP wrapper separately. The demo-only Firestore emulator command and staged deployment procedure are in [functions/README.md](../../functions/README.md). No transpilation/native build is required for source tests. Deployment would invoke managed Cloud Build and remains unperformed under the user's no-build instruction.

@@ -1,3 +1,4 @@
+import { shareFeedAttachments } from "../services/sharing/feedShare.service";
 /**
  * Sharing Utilities
  * Centralized sharing functionality for mushrooms, posts, etc.
@@ -7,7 +8,10 @@ import { Share, Platform, InteractionManager } from "react-native";
 import { showAlert } from "../store/alert.store";
 import { analyticsService } from "../services/analytics/analytics.service";
 import { EVENTS } from "../services/analytics/analytics.events";
-import { getAppStoreUrl } from "../constants/appStoreConstants";
+import {
+  getAppStoreUrls,
+  getAppStoreUrl,
+} from "../constants/appStoreConstants";
 import { DEFAULT_APP_DISPLAY_NAME } from "../constants/branding";
 import { useAppLogsStore } from "../features/app-logs/app-logs.store";
 
@@ -65,14 +69,7 @@ export const shareBird = async (
   });
   try {
     await waitForIosShareSlot(log);
-    const text = scientificName
-      ? `Check out ${birdName} (${scientificName}) in the ${DEFAULT_APP_DISPLAY_NAME} app!`
-      : `Check out ${birdName} in the ${DEFAULT_APP_DISPLAY_NAME} app!`;
-    let message = `${text}\n\n${storeUrl}`;
-    const trimmedImg = imageUrl?.trim();
-    if (trimmedImg) {
-      message += `\n\n${trimmedImg}`;
-    }
+    const message = storeUrl;
 
     const result =
       Platform.OS === "ios"
@@ -120,11 +117,17 @@ export const shareMushroom = shareBird;
 /**
  * Share post from feed
  */
+let postShareInProgress = false;
+
 export const sharePost = async (
   postId: string,
   content: string,
-  imageUrl?: string
+  imageUrl?: string,
+  title?: string,
+  imageUrls?: string[]
 ): Promise<void> => {
+  if (postShareInProgress) return;
+  postShareInProgress = true;
   const log = useAppLogsStore.getState();
   log.info(`${SHARE_LOG} sharePost start`, {
     postIdSuffix: postId?.slice(-8),
@@ -133,22 +136,21 @@ export const sharePost = async (
   });
   try {
     await waitForIosShareSlot(log);
-    let message = `${content}\n\nShared from ${DEFAULT_APP_DISPLAY_NAME} app!`;
-    const trimmedPostImg = imageUrl?.trim();
-    if (trimmedPostImg) {
-      message += `\n\n${trimmedPostImg}`;
-    }
-    if (Platform.OS === "ios") {
-      message += `\n\n${getAppStoreUrl()}`;
-    }
+    const message = [
+      title?.trim(),
+      content?.trim(),
+      ...getAppStoreUrls(),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
-    const result =
-      Platform.OS === "ios"
-        ? await Share.share({ message })
-        : await Share.share({
-            message,
-            title: "Share Post",
-          });
+    const images = [...new Set([...(imageUrls ?? []), imageUrl].filter((uri): uri is string => !!uri))];
+    const nativeResult = images.length
+      ? await shareFeedAttachments(images, message, title)
+      : null;
+    const result = nativeResult
+      ? { action: nativeResult.success ? Share.sharedAction : Share.dismissedAction }
+      : await Share.share({ message, ...(Platform.OS === "android" ? { title: title?.trim() || "Share Post" } : {}) });
 
     log.info(`${SHARE_LOG} sharePost result`, { action: result.action });
 
@@ -171,6 +173,8 @@ export const sharePost = async (
     });
     console.error("Error sharing post:", error);
     showAlert("Error", "Failed to share. Please try again.");
+  } finally {
+    postShareInProgress = false;
   }
 };
 

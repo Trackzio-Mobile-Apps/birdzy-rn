@@ -38,6 +38,8 @@ import {
   isAppLogsFeatureEnabled,
 } from "../../../features/app-logs/app-logs.store";
 import { openAppStoreForRating } from "../../../utils/modalHelpers";
+import { markUserRated } from "../../../services/session/sessionModalOrchestrator.service";
+import { navigateToSubscriptionMain } from "../../../utils/navigation";
 import { usePushNotifications } from "../../../hooks/usePushNotifications";
 import { spacing } from "../../../design-system/spacing";
 import { checkNotificationPermission } from "../../../services/permissions";
@@ -167,6 +169,7 @@ export const SettingsScreen: React.FC = () => {
   const handleRateUsHighRating = async (rating: number) => {
     setHasRated(true);
     setShowRateUsModal(false);
+    void markUserRated();
     void sendRatingFeedback({
       domain: "Birds",
       message: "",
@@ -193,7 +196,10 @@ export const SettingsScreen: React.FC = () => {
         rating: data.rating ?? lowRatingFromRateUs,
         source: feedbackSource === "menu" ? "feedback" : "rate_us",
       });
-      if (feedbackSource === "rate_us") setHasRated(true);
+      if (feedbackSource === "rate_us") {
+        setHasRated(true);
+        await markUserRated();
+      }
       showToast("Thank you for your feedback!", "success");
       setShowFeedbackModal(false);
       setLowRatingFromRateUs(undefined);
@@ -250,7 +256,12 @@ export const SettingsScreen: React.FC = () => {
               showArrow
             />
           )} */}
-          {/* Manage Subscription is hidden for all users. */}
+          <SettingsItem
+            icon="star"
+            title={M.manageSubscription}
+            onPress={() => navigateToSubscriptionMain()}
+            showArrow
+          />
         </SettingsSection>
 
         <SettingsSection title={M.sections.helpSupport}>

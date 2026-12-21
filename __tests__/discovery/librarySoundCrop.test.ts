@@ -21,20 +21,20 @@ describe("probeLibraryClipForCrop", () => {
     jest.mocked(soundRecordingService.probeDurationSec).mockReset();
   });
 
-  it("rejects clips shorter than 9 seconds", async () => {
+  it("rejects clips shorter than 10 seconds", async () => {
     jest.mocked(soundRecordingService.getCachedDurationSec).mockReturnValue(8);
     const result = await probeLibraryClipForCrop("file:///clip.wav");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("too_short");
   });
 
-  it("allows re-crop of an already-cropped 9s+ clip", async () => {
-    jest.mocked(soundRecordingService.getCachedDurationSec).mockReturnValue(9);
+  it("allows re-crop of an already-cropped 10s+ clip", async () => {
+    jest.mocked(soundRecordingService.getCachedDurationSec).mockReturnValue(10);
     const result = await probeLibraryClipForCrop("file:///clip.wav");
     expect(result).toEqual({
       ok: true,
       localUri: "file:///clip.wav",
-      durationSec: 9,
+      durationSec: 10,
     });
   });
 });

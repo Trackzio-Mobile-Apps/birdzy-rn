@@ -218,7 +218,7 @@ test("V1 tapping the same cluster deselects and tab data replacement does not se
   await act(async () => renderer.unmount());
 });
 
-test("a selected cluster drops its green sightings and draws only the purple area", async () => {
+test("a selected cluster drops its green sightings and draws only the orange area", async () => {
   const geoJSON = {
     type: "FeatureCollection",
     features: [
@@ -255,12 +255,12 @@ test("a selected cluster drops its green sightings and draws only the purple are
   expect(
     renderer.root.findByProps({ id: "explore-selection-fill" }).props.style
   ).toMatchObject({
-    fillColor: "#725481",
+    fillColor: "#E87524",
     fillOpacity: 0.2,
   });
   expect(
     renderer.root.findByProps({ id: "explore-selection-line" }).props.style
-  ).toMatchObject({ lineColor: "#785284", lineWidth: 1 });
+  ).toMatchObject({ lineColor: "#E87524", lineWidth: 1 });
   await act(async () =>
     renderer.root.findByProps({ id: "explore-selection" }).props.onPress()
   );

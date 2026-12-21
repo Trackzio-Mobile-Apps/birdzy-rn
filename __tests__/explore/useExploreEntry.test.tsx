@@ -74,6 +74,17 @@ test("without access it does not navigate; a popup is left to ask", async () => 
   expect(mockNavigate).not.toHaveBeenCalled();
 });
 
+test("Not Now opens Explore without a location", async () => {
+  mockFlow.requestExploreAccess.mockResolvedValue("pending");
+  await act(async () => entry.openExplore("yearRound"));
+  await act(async () => popup("EnablePopup").onClose());
+  expect(mockFlow.setShowEnablePopup).toHaveBeenCalledWith(false);
+  expect(mockNavigate).toHaveBeenCalledWith("ExploreStack", {
+    screen: "ExploreMap",
+    params: { initialTab: "yearRound" },
+  });
+});
+
 test("allowing location in the popup opens Explore on the tab that was tapped", async () => {
   mockFlow.requestExploreAccess.mockResolvedValue("pending");
   mockFlow.handleAllowLocation.mockResolvedValue(true);

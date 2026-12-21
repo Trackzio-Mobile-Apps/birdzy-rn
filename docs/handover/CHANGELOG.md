@@ -1,5 +1,34 @@
 # Birdzy — handover change history
 
+## 2026-12-19 — Remaining PRD client mismatches
+
+Re-audited the supplied 19 December PRD against the current `codex/prd-alignment-dec-2026` working tree and fixed remaining client-side mismatches that did not need a new backend contract.
+
+- Rate Us: only a 5-star rating opens the store review path and permanently stops the popup. Ratings 1–4 open feedback; the popup stops only after feedback is submitted. Settings and the dedicated Rate Us screen now persist `HAS_RATED_KEY`.
+- Bird Details Calls & Songs: catalog sounds list calls first, then songs. The collapsed preview shows personal recordings alongside one call and one song when those catalog types exist.
+- Explore: **Not Now** on the location popup opens Explore without a location, matching the no-location empty state.
+- Home inline promotion reappears when Home is focused again. Sticky dismissal remains session-scoped.
+- Settings now exposes **Manage Subscription**. Plan comparison and Bird of the Day copy use 3 featured birds/day for premium and 50% discount labeling.
+- Feed cards and post details show up to two attached images. The My Posts tab label matches the PRD capitalization.
+- Ask AI shows first-use text and image onboarding, persisted locally.
+- Unknown library recordings can add or edit notes through the existing specimen `comment` field. Collection limit copy uses 50 birds. Premium collection storage is no longer capped at 100 items per folder. The leftover DiagnosisLoading sound path crops the selected WAV when crop parameters are present.
+
+Docs: PRODUCT, FLOWS, API_AND_DATA, FEATURE_CATALOGUE, QA_AND_OPERATIONS, KNOWN_GAPS, HANDOVER_60_DAYS, [coverage](../prd-coverage-2026-12-19.md).
+
+Validation actually run: full Jest **170 suites / 1,227 tests passed**; `tsc --noEmit --pretty false` passed; changed-source ESLint **0 errors / 217 warnings**. New regressions cover Calls & Songs preview order, Explore Not Now navigation, unknown-recording notes, and the Rate Us 5-star threshold. No native build, device walkthrough, live API, Firebase deployment or store purchase was run.
+
+Still open: audio-only Unknown saves; shared edits across specimen copies; Firebase function deployment; catalogue extra tabs beyond the PRD “currently” list; sound-library spectrogram seek on the list card (Unknown tap already opens the crop/preview spectrogram); device/store acceptance. Owners unassigned.
+
+## 2026-12-18 — Product clarifications DOCX (Ashmita questions)
+
+- Added [docs/product/Birdzy-Product-Clarifications-Ashmita-2026-12-18.docx](../product/Birdzy-Product-Clarifications-Ashmita-2026-12-18.docx): FTUE tooltip resume V1 recommendation; Home discount/upgrade banner logic; Explore bird → Bird Details; empty collection Add a Bird → Identify chooser vs Explore; Sound Library Unknown rename (80 chars); Feed share gaps (dual store links / Android).
+- Linked from handover README. No app code change. Validation: docx generated from current source; LibreOffice/PDF render not available on this machine. Owner: product.
+
+## 2026-12-18 — Catalogue quick chips / tags reference doc
+
+- Added [docs/catalogue-quick-chips.md](../catalogue-quick-chips.md): category tab labels (hardcoded in `birds.config`), stats count keys, `getBirdCatalogueTabFilters` request values, filter-sheet fields from `GET /core/archetypes/filteritems`, static fallbacks, and that chips cannot be renamed/deleted (collections can — custom folders only).
+- Linked from handover README. No app code change. Validation: doc links via `check_docs.py`. Live `filteritems` enum paste still open; owner unassigned.
+
 ## 2026-12-17 — Identify is single-image only (multi-image kept in comments)
 
 - Change: Birdzy identify previously allowed two photos (Add Another Photo, two-photo review, closer-photo tip, two-image submit). Following the Shroomzy single-image flow, it now accepts one photo: `MAX_CAPTURE_IMAGES`, `MAX_REVIEW_PHOTOS` and `MAX_CAMERA_IDENTIFY_IMAGES` are 1; `appendCaptureImage` replaces the previous photo; `CapturePhotoReview` shows only removal and Identify Bird (Add Another / empty slot / Retake hidden); `CameraScreen` no longer passes add/retake handlers or requests the closer-photo tip; `submitProcessedImageForIdentify` and `useIdentifyImagePipeline` submit only the primary image.
@@ -1393,3 +1422,49 @@ Found the two existing all-app OTA DOCX guides in the sibling KT docs folder and
 - Updated outdated capture/horizontal-plan expectations and gallery/Explore native test boundaries. Relevant docs: FLOWS, ENVIRONMENT, KNOWN_GAPS, QA_AND_OPERATIONS, HANDOVER_60_DAYS and [the detailed integration/audit report](../audits/integration-audit-2026-12-15.md). No new environment variable or secret value was introduced by these audit fixes.
 - Actual validation: full Jest **159 suites / 1,183 tests passed**; standard `tsc --noEmit` passed; whole-source ESLint **0 errors / 1,020 warnings**. Image-pipeline/routing and dark-assets scripts passed (informational image exceptions retained). Android production JS bundle completed successfully with 292 assets; installed Firebase packages emitted exports-path fallback warnings. This does not establish native compilation or device acceptance. Handover checker passed **14 pages / 448 local links**, blank examples valid, one optional portfolio link noted. `git diff --check` passed.
 - Still open/unassigned: backend audio-only upload/save, physical crop/clip identity/atomic mutations, historical WAV/enum incidents, deferred results design, live AI context/server quota, provider/store/Remote Config publication, signed native/device/performance acceptance and owner/access/OTA transfer. The other four apps were synced, not runtime-audited by this patch.
+
+## 2026-12-19 — Supplied PRD client alignment
+
+On `codex/prd-alignment-dec-2026`, updated five-query free Ask AI allowance/copy; open-2 acquisition popup cadence and blocked-notification Settings eligibility; 10s recording minimum and 10/15/25s crop selection; real PCM16 crop export before sound upload and Top 5 sound results; initial multi-destination identification saves with locked Identified and per-destination free-entry accounting; V1 move/add-another and subscription-switch suppression; specimen editing access; orange Explore selection; session-persistent sticky promotion dismissal/phase label; 50% popup discount; app-link-only bird shares and feed text with title/all image URLs/all configured platform links.
+
+Preserved pre-existing local handover/catalogue/product-document edits. Saved the supplied PRD and added [current coverage/open contracts](../prd-coverage-2026-12-19.md); updated product, flows, API/data, environment, device QA, QA/operations and handover acceptance. The older December 10 coverage is explicitly historical.
+
+Validation actually run: full Jest **162 suites / 1,200 tests passed**; `tsc --noEmit --pretty false` passed; changed-source ESLint **0 errors / 180 warnings**; `python3 docs/handover/check_docs.py` passed (14 pages / 460 local links, blank templates; optional sibling portfolio checkout note); `git diff --check` passed. Added regressions for selected PCM frames/header, invalid crop rejection, popup schedule and share payloads. Initial runs exposed obsolete crop/color expectations, corrected before the passing full run.
+
+Unresolved: audio-only Unknown upload/create; shared edits across separate specimen rows; atomic multi-destination saves/partial-failure recovery; comment ownership/edit/delete/report contract with backend-only auth; native multiple-image share attachments (current payload shares image URLs); grouped likes; missing iOS listing configuration. Owners unassigned. No native build/device/microphone, live backend writes, remote deployment, store purchase/trial/restore or production acceptance ran. See the coverage report for exact scope and next acceptance steps.
+
+## 2026-12-19 — Complete remaining app-side PRD work
+
+Continued on `codex/prd-alignment-dec-2026`. Feed sharing now prepares and attaches up to two image files through pinned `react-native-share` 12.2.0, retains title/description/configured store links, handles cancellation and download failure, suppresses duplicate share presses, and prunes expired app-cache share files. Manifest, npm/yarn lockfiles and iOS Podfile.lock updated; CocoaPods installation completed.
+
+Like notifications now group by post with unique actor counts, newest context, group badge counts and all-member read behavior. Initial collection saving retains confirmed destination/specimen IDs during the active details flow, marks saved destinations, preserves progress through picker close/Add New/reopen, excludes completed destinations from retry/quota additions, blocks concurrent saves and resets ownership when the viewed identification changes. Uncertain server responses/process termination still require backend idempotency.
+
+Comments/replies now have ownership-aware Edit/Copy/Delete or Copy/Report actions, prefilled edit form, delete confirmation, checked transaction services and existing-contract moderation reports. Deleted parents retain other people's reply threads; empty deleted threads are hidden. Shared ReportModal retains drafts and displays inline errors after a failed submission. Owner edit/delete success still requires the deployed Firebase/backend identity contract; no rules were relaxed or deployed.
+
+Validation actually run: full Jest **168 suites / 1,215 tests passed**; `tsc --noEmit --pretty false` passed. Final scoped ESLint passed with **0 errors / 122 warnings**; documentation checks passed (14 handover pages / 468 local links, blank templates; one optional sibling-portfolio checkout note); `git diff --check` passed. New regressions cover two native attachments/cancel/download failure, notification grouping/read state, failed destination retry without duplicates/concurrent-save exclusion, comment ownership/counters/report failures, ownership-specific menus and edit draft retention/retry.
+
+Both native build attempts were stopped on the user's explicit instruction. No completed native build, device walkthrough, live backend writes, store purchase or deployment is claimed. No further builds were run. The iOS toolchain emitted CoreSimulator/CoreDevice mismatch diagnostics before cancellation; native acceptance remains open.
+
+Updated product/flows/API/development/release/QA/feature catalogue/handover guidance and [current coverage](../prd-coverage-2026-12-19.md). The [backend and external handoff](../prd-backend-handoff-2026-12-19.md) distinguishes required audio-only save, shared-specimen-edit and comment-auth contracts from backend hardening/admin checks and store/device configuration. Owners remain unassigned. Existing local user documentation was preserved.
+
+## 2026-12-19 — Feed is frontend + Firebase: complete comment write ownership
+
+Replaced the previously proposed external comment-auth dependency with a repository-owned Firebase Function. All comment/reply creates, desired-state likes, edits, deletes and reports use the function; it validates the existing backend-issued session through existing `GET /auth/me`, takes actor ID/name/avatar from the verified profile, rejects caller identity/path manipulation and performs atomic Firestore writes. No new Bird API endpoint, custom-token bridge or native dependency is required. Create/counters/notifications are transactional, repeated deletes do not decrement twice, and the app applies confirmed like state with same-target press guards. Proposed nested comment/reply rules deny all raw client writes while retaining public reads. Other existing post/legacy/storage policies were not widened or certified.
+
+Added the Node 22 Firebase package and lockfile, required server-only `FEED_AUTH_PROFILE_URL` parameter/blank examples, codebase/emulator configuration and staged rollout guide. The mobile endpoint derives from the native Firebase project. No configuration value, token or profile was committed/logged.
+
+Validation actually run: **169 app Jest suites / 1,223 tests passed**; **10 Firebase handler tests passed**; **4 actual demo-project Firestore emulator rule/transaction tests passed**. An initial app test run during concurrent work hit two rendering timeouts; the subsequent full run passed without changing timeouts. TypeScript passed; scoped ESLint passed with **0 errors / 3 warnings**; documentation checks passed (14 handover pages / 482 local links, blank templates; optional sibling checkout note); syntax/export checks and `git diff --check` passed. No build, Firebase deployment, live backend/profile write or production data mutation ran. Existing earlier native build attempts remain cancelled.
+
+Deployment/acceptance remains open, Firebase/release owner unassigned: configure project-specific issuer URL, deploy function, verify existing sessions in development, release the matching app, then stage restrictive rules with old-client minimum-version coordination. Deploying rules alone would break old direct-write clients. Managed deployment uses Cloud Build and was not invoked under the user's no-build instruction. Updated the [backend handoff](../prd-backend-handoff-2026-12-19.md) so Feed no longer appears as a new Bird API requirement; [Firebase implementation/rollout](../../functions/README.md) is authoritative.
+
+Firebase follow-up: ignored local dev/prod function verifier URLs were prepared from existing app environment host settings (values omitted); review mapping before deployment. Comment/reply report context is Admin-only under the proposed reports rule, with an actual emulator anti-forgery regression. Legacy post reports retain their existing four-field payload compatibility.
+
+## 2026-12-21 — Birdzy dev Feed service-only invoker change
+
+Applied with the user's explicit approval to `projects/birdzy-app-dev/locations/us-central1/services/feedcommentmutation` only: Cloud Run `invokerIamDisabled` is now `true`. The inherited domain-restricted-sharing organization policy was left intact; no organization/project policy, production service, other app, Firestore rule, bearer-auth handler or deployment source was changed. The application revision template was compared before/after (excluding the generated revision name) and was unchanged. Cloud Run created configuration revision `feedcommentmutation-00002-x9k` from the existing image; no build or function redeploy ran.
+
+Validation actually run: the configuration operation completed successfully and the service condition is `CONDITION_SUCCEEDED`. Both the Cloud Run URL and Firebase `cloudfunctions.net` URL returned HTTP **401** for missing app tokens and HTTP **401** for an invalid probe token (four negative authentication checks). These requests were rejected before mutation; no user records were written. Successful authenticated comment mutation/device acceptance was not tested.
+
+The existing shared function source still declares `invoker: "public"`. A future Firebase CLI deployment can therefore attempt the `allUsers` IAM binding again and encounter the same organization-policy rejection, even though this service-only HTTP setting is active. Review the dev deployment's invoker management before the next deployment. Source was intentionally not changed because approval was limited to the Birdzy dev Cloud Run setting. No redeploy is needed to activate the setting applied here.
+
+Google's documented service-only approach: https://docs.cloud.google.com/run/docs/authenticating/public . Rollback, if authorized later: enable the Cloud Run IAM invoker check again on this exact service (`invokerIamDisabled=false`), leaving its handler intact. Other deployment/runtime acceptance remains open; owner unassigned.

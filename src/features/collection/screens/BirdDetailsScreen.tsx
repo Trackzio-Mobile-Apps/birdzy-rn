@@ -1,3 +1,4 @@
+import { DestinationSaveSession } from "../destinationSaveSession";
 import AddCollectionLight from "../../../assets/iconfix/details_more/light/add_collection.svg";
 import AddCollectionDark from "../../../assets/iconfix/details_more/dark/add_collection.svg";
 /**
@@ -178,7 +179,6 @@ import {
   ADD_TO_COLLECTION_IDS,
   getFreeCollectionLimit,
   getFreeSpecimenLimit,
-  isUserCreatedCollectionName,
 } from "../../../constants/appConstants";
 import { useStrings } from "../../../hooks/useStrings";
 import { useWishlistInvalidationStore } from "../wishlistInvalidation.store";
@@ -509,6 +509,17 @@ export const BirdDetailsScreen: React.FC = () => {
   >("collection");
   const [refreshAddSheetTrigger, setRefreshAddSheetTrigger] = useState(0);
   const [refreshAddAnotherTrigger, setRefreshAddAnotherTrigger] = useState(0);
+  const destinationSaveSession = useRef(new DestinationSaveSession());
+  const [completedSaveCollectionIds, setCompletedSaveCollectionIds] = useState<string[]>([]);
+  const [initialSaveCollectionIds, setInitialSaveCollectionIds] = useState<
+    string[]
+  >([]);
+  useEffect(() => {
+    destinationSaveSession.current = new DestinationSaveSession();
+    setCompletedSaveCollectionIds([]);
+    setInitialSaveCollectionIds([]);
+    return () => { destinationSaveSession.current = new DestinationSaveSession(); };
+  }, [effectiveArchetypeId, identificationImage?.uri, identificationRecording?.recordedAt]);
   const [refreshMoveTrigger, setRefreshMoveTrigger] = useState(0);
   /** After adding from Add-to-Collection flow, show Remove until user leaves (or we navigate them to the collection). */
   const [addedToCollectionInSession, setAddedToCollectionInSession] =
@@ -557,13 +568,8 @@ export const BirdDetailsScreen: React.FC = () => {
     }, [isFromIdentification, fromOtherPossibleMatches])
   );
 
-  const canAddToAnotherCollection =
-    (source === "collection" &&
-      !!collectionName &&
-      isUserCreatedCollectionName(collectionName)) ||
-    (addedToCollectionInSession &&
-      !!lastAddedCollectionId &&
-      looksLikeMongoCollectionId(lastAddedCollectionId));
+  // V1 collection selection is restricted to the initial identification save.
+  const canAddToAnotherCollection = false;
   const canMoveToCollection = false;
   const isViewingFromCollectionList =
     source === "collection" &&
@@ -607,11 +613,12 @@ export const BirdDetailsScreen: React.FC = () => {
   const { showToast } = useToast();
   const strings = useStrings();
   const isPremium = useSubscriptionStore(selectIsPremium);
-  /** Edit only for premium users: identified via scan (identification) or identified from collection (Identified tab) */
+  /** V1 specimen editing is available from identification and non-Wishlist collections. */
   const canEdit =
-    isPremium &&
-    (source === "identification" ||
-      (source === "collection" && collectionName === "Identified"));
+    source === "identification" ||
+    (source === "collection" &&
+      !!collectionName &&
+      collectionName !== "Wishlist");
   const insets = useSafeAreaInsets();
   /** Resolved coords from country name(s) when API has no gpsLocation (premium map). Predefined or one-time cached geocode. */
   const [countryMapCoords, setCountryMapCoords] = useState<{
@@ -2936,7 +2943,10 @@ export const BirdDetailsScreen: React.FC = () => {
                     targetCollectionId
                   );
                 const count = collectionDetails?.specimenCount ?? 0;
-                if (count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION) {
+                if (
+                  !selectIsPremium(useSubscriptionStore.getState()) &&
+                  count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION
+                ) {
                   showToast(
                     strings.collection.addToCollection.collectionFull,
                     "error"
@@ -3020,7 +3030,10 @@ export const BirdDetailsScreen: React.FC = () => {
                     targetCollectionId
                   );
                 const count = collectionDetails?.specimenCount ?? 0;
-                if (count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION) {
+                if (
+                  !isPremium &&
+                  count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION
+                ) {
                   showToast(
                     strings.collection.addToCollection.collectionFull,
                     "error"
@@ -3093,6 +3106,64 @@ export const BirdDetailsScreen: React.FC = () => {
             setNewlyCreatedCollectionId(null);
           }}
           birdId={effectiveArchetypeId}
+            selectedCollectionIds={initialSaveCollectionIds}
+            completedCollectionIds={completedSaveCollectionIds}
+            onSelectionChange={setInitialSaveCollectionIds}
+            onConfirmMultiple={
+              source === "identification"
+                ? async (collectionIds) => {
+                    if (!effectiveArchetypeId || !mushroomData)
+                      throw new Error("Bird details unavailable");
+                    const saveSession = destinationSaveSession.current;
+                    setAddingToCollection(true);
+                    try {
+                      await saveSession.save(collectionIds, async (id) => {
+                        if (destinationSaveSession.current !== saveSession) throw new Error("This identification has changed.");
+                        return saveSpecimenWithOptionalUserPhoto({
+                          archetypeId: effectiveArchetypeId,
+                          detail: mushroomData,
+                          source,
+                          captureUri: identificationImage?.uri?.trim(),
+                          options: {
+                            isIdentified:
+                              id === ADD_TO_COLLECTION_IDS.IDENTIFIED,
+                            isWishlisted: id === ADD_TO_COLLECTION_IDS.WISHLIST,
+                            ...(id !== ADD_TO_COLLECTION_IDS.IDENTIFIED &&
+                            id !== ADD_TO_COLLECTION_IDS.WISHLIST
+                              ? { collectionIds: id }
+                              : {}),
+                          },
+                        });
+                      }, (completed) => {
+                        if (destinationSaveSession.current !== saveSession) return;
+                        setCompletedSaveCollectionIds(completed);
+                        useCollectionInvalidationStore.getState().invalidate();
+                        useWishlistInvalidationStore.getState().invalidate();
+                      });
+                      if (destinationSaveSession.current !== saveSession) return;
+                      useCollectionInvalidationStore.getState().invalidate();
+                      useWishlistInvalidationStore.getState().invalidate();
+                      setAddedToCollectionInSession(true);
+                      setShowAddToCollectionSheet(false);
+                      showToast("Added to selected collections", "success");
+                      void presentAddedCollection(
+                        ADD_TO_COLLECTION_IDS.IDENTIFIED,
+                        "Identified"
+                      );
+                    } catch (error) {
+                      if (destinationSaveSession.current !== saveSession) return;
+                      useCollectionInvalidationStore.getState().invalidate();
+                      showToast(
+                        "Some collections could not be saved. Tap Done to retry the remaining selections; saved collections will not be duplicated.",
+                        "error"
+                      );
+                      setRefreshAddSheetTrigger(value => value + 1);
+                    } finally {
+                      if (destinationSaveSession.current === saveSession) setAddingToCollection(false);
+                    }
+                  }
+                : undefined
+            }
           initialSelectedCollectionId={newlyCreatedCollectionId ?? undefined}
           birdName={mushroomData ? getDisplayName(mushroomData) : undefined}
           refreshTrigger={refreshAddSheetTrigger}
@@ -3258,7 +3329,10 @@ export const BirdDetailsScreen: React.FC = () => {
                 const collectionDetails =
                   await collectionService.getCollectionDetails(collectionId);
                 const count = collectionDetails?.specimenCount ?? 0;
-                if (count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION) {
+                if (
+                  !selectIsPremium(useSubscriptionStore.getState()) &&
+                  count >= COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION
+                ) {
                   showToast(
                     strings.collection.addToCollection.collectionFull,
                     "error"

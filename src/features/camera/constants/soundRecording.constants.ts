@@ -7,7 +7,7 @@ import {
 /** Shortest crop window — also the minimum usable recording length for identification. */
 export const MIN_SOUND_RECORDING_SECONDS = MIN_SOUND_CROP_SECONDS;
 
-/** Users may record up to 1 minute; identify still requires a cropped 9/18/27s window. */
+/** Users may record up to 1 minute; identify still requires a cropped 10/15/25s window. */
 export const MAX_SOUND_RECORDING_SECONDS = 60;
 
 /** Longest crop chip / max identify clip metadata sent to the backend. */

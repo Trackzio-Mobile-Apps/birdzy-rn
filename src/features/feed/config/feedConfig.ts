@@ -25,7 +25,7 @@ export const birdsFeedConfig: FeedConfig = {
 
   tabs: {
     all: "All",
-    mine: "My posts",
+    mine: "My Posts",
   },
 
   emptyStates: {

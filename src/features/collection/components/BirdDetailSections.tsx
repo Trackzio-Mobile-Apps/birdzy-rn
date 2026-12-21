@@ -28,7 +28,10 @@ import {
   getBirdDetailBlocks,
   hasAnyValue,
 } from "../utils/birdDetailContent";
-import { buildBirdSoundListItems } from "../utils/birdSoundListItems";
+import {
+  buildBirdSoundListItems,
+  selectBirdSoundPreviewItems,
+} from "../utils/birdSoundListItems";
 import { useBirdSoundDurations } from "../hooks/useBirdSoundDurations";
 import { BirdSoundRow } from "./BirdSoundRow";
 
@@ -378,7 +381,10 @@ export function BirdSoundsSection({
 
   if (items.length === 0) return null;
 
-  const visibleItems = items.slice(0, BIRD_SOUND_PREVIEW_COUNT);
+  const visibleItems = selectBirdSoundPreviewItems(
+    items,
+    BIRD_SOUND_PREVIEW_COUNT
+  );
 
   return (
     <View style={styles.soundList}>

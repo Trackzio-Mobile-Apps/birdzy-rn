@@ -1,3 +1,4 @@
+import { countUnreadNotificationGroups } from "./groupFeedNotifications";
 /**
  * Notifications store using Zustand
  */
@@ -17,6 +18,7 @@ export interface Notification {
   /** Feed (Firestore): drives avatar badges and message line */
   feedActivityType?: "like" | "comment" | "follow";
   actorUserName?: string;
+  actorUserId?: string;
 }
 
 /** Firestore notification doc shape (from feed.service subscribeToFeedNotifications) */
@@ -46,6 +48,7 @@ interface NotificationsState {
   /** Sync from Firestore feed notifications (like, comment); preserves read state by id */
   setNotificationsFromFirestore: (docs: FeedNotificationDoc[]) => void;
   markAsRead: (id: string) => void;
+  markManyAsRead: (ids: string[]) => void;
   markAllAsRead: () => void;
   removeNotification: (id: string) => void;
   clearAll: () => void;
@@ -85,13 +88,10 @@ export const useNotificationsStore = create<NotificationsState>()(
           timestamp: new Date().toISOString(),
         };
 
-        set((state) => ({
-          notifications: [newNotification, ...state.notifications].slice(
-            0,
-            100
-          ), // Keep last 100
-          unreadCount: state.unreadCount + 1,
-        }));
+        set((state) => {
+          const notifications = [newNotification, ...state.notifications].slice(0, 100);
+          return { notifications, unreadCount: countUnreadNotificationGroups(notifications) };
+        });
       },
 
       setNotificationsFromFirestore: (docs) => {
@@ -140,9 +140,10 @@ export const useNotificationsStore = create<NotificationsState>()(
               actionUrl,
               feedActivityType,
               actorUserName: doc.actorUserName ?? "Someone",
+              actorUserId: doc.actorUserId,
             };
           });
-          const unreadCount = notifications.filter((n) => !n.read).length;
+          const unreadCount = countUnreadNotificationGroups(notifications);
           return { notifications, unreadCount };
         });
       },
@@ -154,8 +155,16 @@ export const useNotificationsStore = create<NotificationsState>()(
           );
           return {
             notifications: updated,
-            unreadCount: updated.filter((n) => !n.read).length,
+            unreadCount: countUnreadNotificationGroups(updated),
           };
+        });
+      },
+
+      markManyAsRead: (ids) => {
+        const selected = new Set(ids);
+        set(state => {
+          const notifications = state.notifications.map(item => selected.has(item.id) ? { ...item, read: true } : item);
+          return { notifications, unreadCount: countUnreadNotificationGroups(notifications) };
         });
       },
 
@@ -168,14 +177,10 @@ export const useNotificationsStore = create<NotificationsState>()(
 
       removeNotification: (id: string) => {
         set((state) => {
-          const notification = state.notifications.find((n) => n.id === id);
           const updated = state.notifications.filter((n) => n.id !== id);
           return {
             notifications: updated,
-            unreadCount:
-              notification && !notification.read
-                ? state.unreadCount - 1
-                : state.unreadCount,
+            unreadCount: countUnreadNotificationGroups(updated),
           };
         });
       },
@@ -234,7 +239,7 @@ export const useNotificationsStore = create<NotificationsState>()(
           ...current,
           ownerUserId: saved.ownerUserId,
           notifications: saved.notifications ?? [],
-          unreadCount: saved.unreadCount ?? 0,
+          unreadCount: countUnreadNotificationGroups(saved.notifications ?? []),
           isEnabled: saved.isEnabled ?? current.isEnabled,
           isLoading: false,
         };

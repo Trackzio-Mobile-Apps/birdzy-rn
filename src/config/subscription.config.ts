@@ -154,7 +154,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "aiChat",
     title: "Get unlimited chat access with AI - Go pro now",
     description:
-      "Free users get 1 Ask AI query per day. Pro+ gives you unlimited access to your smart bird expert.",
+      "Free users get 5 Ask AI queries per day. Pro+ gives you unlimited access to your smart bird expert.",
     imageLight: "subscriptionPopupIconAiChat",
     imageDark: "subscriptionPopupIconAiChatDark",
   },
@@ -163,7 +163,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "birdOfDay",
     title: "Get multiple birds of the day - Go pro+ now",
     description:
-      "Free users can only view one Bird of the Day per day. Pro+ gives you unlimited refreshes.",
+      "Free users can only view one Bird of the Day per day. Pro+ gives you up to 3 featured birds per day.",
     imageLight: "subscriptionPopupIconBirdOfDay",
     imageDark: "subscriptionPopupIconBirdOfDayDark",
   },

@@ -58,6 +58,8 @@ export const FEATURE_USAGE_KEYS = {
   ASK_AI_DATE: "askAiQueryDate",
   /** Ask AI - query count for today */
   ASK_AI_COUNT: "askAiQueryCount",
+  /** Ask AI in-use onboarding completed */
+  ASK_AI_ONBOARDING_SHOWN: "askAiOnboardingShown",
   /** Quiz - last flow date */
   QUIZ_DATE: "quizFlowDate",
   /** Quiz - flow count for today */

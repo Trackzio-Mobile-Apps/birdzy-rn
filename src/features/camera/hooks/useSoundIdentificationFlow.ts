@@ -1,3 +1,5 @@
+import { ensureLocalAudioUri } from "../../../services/ai/ai.service";
+import { cropPcm16WavFile } from "../utils/writePcmWav";
 import { useUnsuccessfulScanPopup } from "../../../hooks/useUnsuccessfulScanPopup";
 import { newScanAttemptId } from "../../../services/session/scanAllowance";
 import {
@@ -203,6 +205,22 @@ export function useSoundIdentificationFlow(
           let uploadedSoundUrls: string[] | undefined;
           let uploadedImageUrls: string[] | undefined;
 
+          if (input.cropDurationSec != null) {
+            let croppedUri: string;
+            try {
+              croppedUri = await cropPcm16WavFile(
+                await ensureLocalAudioUri(input.audioUri),
+                input.cropStartSec ?? 0,
+                input.cropDurationSec
+              );
+            } catch (error) {
+              throw new Error(
+                `Could not prepare recording for upload: ${String(error)}`
+              );
+            }
+            if (isStale()) return;
+            input = { ...input, audioUri: croppedUri, cropStartSec: 0 };
+          }
           const userLocation = getIdentificationUserLocationForApi();
           const soundResult = await aiService.identifyBirdSound(
             input.audioUri,
@@ -231,9 +249,9 @@ export function useSoundIdentificationFlow(
             return;
           }
 
-          possibleMatches = soundResult.matches.map(
-            mapIdentificationToPossibleMatch
-          );
+          possibleMatches = soundResult.matches
+            .slice(0, 5)
+            .map(mapIdentificationToPossibleMatch);
           uploadedSoundUrls = soundResult.soundUrls;
           uploadedImageUrls = soundResult.imageUrls;
 

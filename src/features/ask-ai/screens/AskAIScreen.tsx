@@ -61,6 +61,7 @@ import {
 import {
   AskAIScreenBackground,
   AskAIEmptyState,
+  AskAIOnboardingOverlay,
   type AskAiPromptItem,
 } from "../components";
 import { AI_CROPPER_OPTIONS } from "../../../constants/imagePipeline.constants";
@@ -80,9 +81,10 @@ const SEND_BUTTON_SIZE = 48;
 const MEDIA_ICON_SIZE = 20;
 const SEND_ICON_SIZE = 24;
 
-const ASK_AI_DAILY_LIMIT = 1;
+const ASK_AI_DAILY_LIMIT = 5;
 const ASK_AI_DATE_KEY = FEATURE_USAGE_KEYS.ASK_AI_DATE;
 const ASK_AI_COUNT_KEY = FEATURE_USAGE_KEYS.ASK_AI_COUNT;
+const ASK_AI_ONBOARDING_KEY = FEATURE_USAGE_KEYS.ASK_AI_ONBOARDING_SHOWN;
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -196,6 +198,8 @@ export const AskAIScreen: React.FC = () => {
   const enqueueSend = useRef(createAskAiSendQueue()).current;
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<0 | 1>(0);
 
   const blockIfAskAiLimitReached = async (): Promise<boolean> => {
     if (isPremium) return false;
@@ -238,6 +242,21 @@ export const AskAIScreen: React.FC = () => {
       navigation,
       onError: (message) => showAlert("Error", message),
     });
+
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(ASK_AI_ONBOARDING_KEY).then((shown) => {
+      if (active && shown !== "true") setShowOnboarding(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const dismissAskAiOnboarding = () => {
+    setShowOnboarding(false);
+    void AsyncStorage.setItem(ASK_AI_ONBOARDING_KEY, "true");
+  };
 
   // Scroll to bottom when new messages arrive or typing indicator appears
   useEffect(() => {
@@ -308,7 +327,13 @@ export const AskAIScreen: React.FC = () => {
       });
 
     sendInitialMessage();
-  }, [route.params?.initialMessage, assistant, navigation, isPremium, enqueueSend]);
+  }, [
+    route.params?.initialMessage,
+    assistant,
+    navigation,
+    isPremium,
+    enqueueSend,
+  ]);
 
   useEffect(() => {
     const selectedImageUri = route.params?.selectedImageUri;
@@ -821,6 +846,13 @@ export const AskAIScreen: React.FC = () => {
         }}
         photosBlocked={photosBlocked}
         onBlockedChange={setPhotosBlocked}
+      />
+
+      <AskAIOnboardingOverlay
+        visible={showOnboarding}
+        step={onboardingStep}
+        onNext={() => setOnboardingStep(1)}
+        onDismiss={dismissAskAiOnboarding}
       />
     </>
   );

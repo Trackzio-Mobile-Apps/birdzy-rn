@@ -2,7 +2,7 @@ import { AppImage } from "../../../components/AppImage";
 import { Images } from "../../../assets";
 /**
  * Crop a live recording before sound identification.
- * Figma 8908:90380 / 8908:90466 — fixed 9/18/27s window, drag to move.
+ * Figma 8908:90380 / 8908:90466 — fixed 10/15/25s window, drag to move.
  */
 
 import React, { useEffect } from "react";

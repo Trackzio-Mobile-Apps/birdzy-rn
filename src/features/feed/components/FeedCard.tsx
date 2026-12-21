@@ -23,6 +23,7 @@ export interface FeedCardProps {
   title?: string;
   content?: string;
   image?: string;
+  images?: string[];
   itemName?: string;
   likes: number;
   comments: number;
@@ -45,6 +46,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
   title,
   content,
   image,
+  images,
   itemName,
   likes,
   comments,
@@ -162,17 +164,31 @@ export const FeedCard: React.FC<FeedCardProps> = ({
         </View>
       )}
 
-      {/* Post Image - below title/description; placeholder until FastImage onLoad */}
-      {image && (
-        <View style={styles.imageContainer}>
-          <CachedRemoteImage
-            uri={image}
-            style={styles.image}
-            borderRadius={Radius.md}
-            resizeMode="cover"
-          />
-        </View>
-      )}
+      {/* Post images - below title/description; show up to two attached photos */}
+      {(() => {
+        const gallery = (images?.length ? images : image ? [image] : []).filter(
+          Boolean
+        );
+        if (!gallery.length) return null;
+        return (
+          <View
+            style={[
+              styles.imageContainer,
+              gallery.length > 1 && styles.imageRow,
+            ]}
+          >
+            {gallery.slice(0, 2).map((uri) => (
+              <CachedRemoteImage
+                key={uri}
+                uri={uri}
+                style={gallery.length > 1 ? styles.imageHalf : styles.image}
+                borderRadius={Radius.md}
+                resizeMode="cover"
+              />
+            ))}
+          </View>
+        );
+      })()}
 
       {/* Stats row: "X likes • Y comments" | "Z shares" (above the action buttons) */}
       <View
@@ -293,8 +309,17 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     overflow: "hidden",
   },
+  imageRow: {
+    flexDirection: "row",
+    gap: 8,
+    aspectRatio: 2,
+  },
   image: {
     width: "100%",
+    height: "100%",
+  },
+  imageHalf: {
+    flex: 1,
     height: "100%",
   },
   title: {

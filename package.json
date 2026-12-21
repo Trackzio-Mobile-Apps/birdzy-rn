@@ -58,7 +58,8 @@
     "remoteconfig:push:all": "npm run remoteconfig:push:dev && npm run remoteconfig:push:prod",
     "test:quiet": "jest",
     "test:coverage": "jest --coverage",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:feed-functions": "npm --prefix functions test"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.8",
@@ -110,6 +111,7 @@
     "react-native-reanimated": "^4.2.1",
     "react-native-safe-area-context": "^5.6.1",
     "react-native-screens": "^4.16.0",
+    "react-native-share": "12.2.0",
     "react-native-svg": "^15.14.0",
     "react-native-svg-transformer": "^1.5.2",
     "react-native-vector-icons": "10.3.0",

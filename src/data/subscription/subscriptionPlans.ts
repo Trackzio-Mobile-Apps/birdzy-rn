@@ -34,9 +34,13 @@ export const FREE_VS_PREMIUM_COMPARISON: ComparisonFeature[] = [
     free: "2 collections, 50 birds",
     premium: "Unlimited",
   },
-  { feature: "Details", free: "Overview only", premium: "Full details" },
+  {
+    feature: "Details",
+    free: "Images, calls & songs, overview",
+    premium: "Full details",
+  },
   { feature: "Feed", free: "1 post/day", premium: "Unlimited" },
-  { feature: "Bird of the Day", free: "1", premium: "Unlimited" },
-  { feature: "AI Chat", free: "1 query/day", premium: "Unlimited" },
+  { feature: "Bird of the Day", free: "1/day", premium: "3/day" },
+  { feature: "AI Chat", free: "5 queries/day", premium: "Unlimited" },
   { feature: "Recordings", free: "20", premium: "Unlimited" },
 ];

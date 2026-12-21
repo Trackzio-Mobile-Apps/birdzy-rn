@@ -82,3 +82,7 @@ android/.kotlin/
 
 # Design dump (runtime copies live under src/assets/dark/)
 Dark Mode/
+
+# Firebase Functions project configuration (local values only)
+functions/.env*
+!functions/.env.example

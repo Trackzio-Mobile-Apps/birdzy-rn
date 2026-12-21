@@ -366,3 +366,38 @@ All items remain open; no OTA implementation or device acceptance is claimed.
 See [the integration and audit report](../audits/integration-audit-2026-12-15.md).
 
 2026-12-17: Identify switched to single-image only (multi-image code kept in comments). Device acceptance of capture → crop → review → Identify on iOS/Android remains open; owner unassigned.
+
+## 19 December 2026 PRD acceptance progress
+
+- [x] Compared the supplied PRD against source and implemented the client changes in [coverage](../prd-coverage-2026-12-19.md) on `codex/prd-alignment-dec-2026`.
+- [x] Full automated Jest run passed 162 suites / 1,200 tests.
+- [ ] Mobile/backend/Firebase/store owners unassigned: resolve the explicit open contracts in the coverage report, including audio-only saves, shared specimen edits, comment ownership, native feed attachments and grouped notifications.
+- [ ] QA/release owner unassigned: accept iOS/Android recording/crop, popup queues, collection saves, map styling, premium entitlement and actual store purchases. No access grants, native acceptance or release approval were established.
+
+## 19 December 2026 app-side completion follow-up
+
+- [x] Implemented native feed attachments, in-app grouped likes, active-flow partial collection-save recovery and ownership-aware comment/reply UI/service calls.
+- [x] Installed and locked the native share dependency and integrated CocoaPods.
+- [ ] Backend/Firebase owner unassigned: [required contracts](../prd-backend-handoff-2026-12-19.md), especially audio-only saves, shared specimen edits and owner-authorized comment writes.
+- [ ] Store/QA owner unassigned: listing configuration and native/device/store acceptance. Build attempts stopped on user instruction; no completed build or device result.
+
+2026-12-19 app-side follow-up validation: 168 suites / 1,215 tests, TypeScript, scoped lint (0 errors / 122 warnings), documentation checks and whitespace checks passed. Native build completion and device/store acceptance remain explicitly open.
+
+## 19 December 2026 — Feed Firebase correction
+
+- [x] Implemented Firebase-owned comment/reply writes, verified existing-session identity, owner checks, atomic counters/notifications, and restrictive nested comment rules.
+- [x] App Jest 169 suites / 1,223 tests; 10 handler tests; 4 real demo-emulator rule/transaction tests passed.
+- [ ] Firebase/release owner unassigned: configure `FEED_AUTH_PROFILE_URL`, stage function deployment, live-session acceptance and matching app/rules rollout. No new Bird API comment endpoint is needed. No builds/deployments were performed in this follow-up.
+
+## 19 December 2026 — remaining PRD client pass
+
+- [x] Closed additional client mismatches listed in [coverage](../prd-coverage-2026-12-19.md): Rate Us stop rules, Calls & Songs preview, Explore Not Now, Manage Subscription, Ask AI tips, unknown notes and related copy/limits.
+- [x] Full Jest 170 suites / 1,227 tests and TypeScript passed.
+- [ ] QA/backend/Firebase owners unassigned: device acceptance, audio-only saves, shared specimen edits and Firebase deployment remain open.
+
+
+## 21 December 2026 — Birdzy dev Feed invocation acceptance
+
+- [x] User explicitly approved the service-only Cloud Run IAM invoker change; applied only to Birdzy dev `feedcommentmutation`.
+- [x] Verified service readiness, unchanged application template and four 401 responses for missing/invalid app tokens across both URL aliases.
+- [ ] Owner unassigned: accept valid-session comment operations and review dev invoker handling before the next Firebase deployment. No builds, production changes, organization-policy changes or Firestore-rule deployment were performed.

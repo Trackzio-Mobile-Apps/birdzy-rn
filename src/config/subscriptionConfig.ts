@@ -68,7 +68,7 @@ export interface SubscriptionConfigPayload {
 const subscriptionConfigBase: SubscriptionConfigPayload = {
   paywallTitle: "Get 50% Off — Unlock Advanced Capabilities",
   discountPercent: 50,
-  discountBadgeLabel: "70% OFF",
+  discountBadgeLabel: "50% OFF",
   countdownPrefix: "Discount ends in",
   countdownDuration: { hours: 0, minutes: 20, seconds: 20 },
   comparisonHeaders: {
@@ -77,12 +77,21 @@ const subscriptionConfigBase: SubscriptionConfigPayload = {
     premium: "Premium",
   },
   featureComparison: [
-    { feature: "Identification", free: "30 total", premium: "Unlimited" },
-    { feature: "Collections", free: "2 max", premium: "Unlimited" },
-    { feature: "Details", free: "Basic", premium: "Advanced" },
-    { feature: "Feed", free: "Limited", premium: "Unlimited" },
-    { feature: "Bird of the Day", free: "1/day", premium: "Unlimited" },
+    {
+      feature: "Identification",
+      free: "30 photo, 10 sound, 10 questions",
+      premium: "Unlimited",
+    },
+    { feature: "Collections", free: "2 collections, 50 birds", premium: "Unlimited" },
+    {
+      feature: "Details",
+      free: "Images, calls & songs, overview",
+      premium: "Full details",
+    },
+    { feature: "Feed", free: "1 post/day", premium: "Unlimited" },
+    { feature: "Bird of the Day", free: "1/day", premium: "3/day" },
     { feature: "AI Chat", free: "5/day", premium: "Unlimited" },
+    { feature: "Recordings", free: "20", premium: "Unlimited" },
   ],
   appName: DEFAULT_APP_DISPLAY_NAME,
   planModalTitle: "Premium",

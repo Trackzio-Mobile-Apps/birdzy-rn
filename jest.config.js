@@ -3,6 +3,7 @@ module.exports = {
   setupFilesAfterEnv: ["<rootDir>/__tests__/setup/jest.setup.ts"],
   testPathIgnorePatterns: [
     "/node_modules/",
+    "/functions/",
     "/android/",
     "/ios/",
     "/__tests__/setup/",

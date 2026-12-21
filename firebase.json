@@ -1,7 +1,10 @@
 {
   "hosting": {
     "public": "hosting/public",
-    "ignore": ["firebase.json", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/node_modules/**"
+    ],
     "headers": [
       {
         "source": "/.well-known/apple-app-site-association",
@@ -47,5 +50,21 @@
   },
   "remoteconfig": {
     "template": "remoteconfig.template.json"
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "birdzy-feed",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log",
+        ".env.example"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" test"
+      ]
+    }
+  ]
 }

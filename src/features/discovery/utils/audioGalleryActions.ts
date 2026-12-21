@@ -38,3 +38,29 @@ export async function renameGalleryRecording(
   if (!commonName) throw new Error("Enter a recording name.");
   await mushroomSpecimenService.updateSpecimen(specimenId, { commonName });
 }
+
+export async function loadGalleryRecordingNote(
+  file: BirdGalleryAudioFile
+): Promise<string> {
+  const specimenId = file.specimen?.specimenId;
+  if (!specimenId)
+    throw new Error(
+      "This recording is missing its saved reference. Refresh the library and try again."
+    );
+  const specimen = await mushroomSpecimenService.getSpecimenDetails(specimenId);
+  return typeof specimen.comment === "string" ? specimen.comment : "";
+}
+
+export async function updateGalleryRecordingNote(
+  file: BirdGalleryAudioFile,
+  note: string
+): Promise<void> {
+  const specimenId = file.specimen?.specimenId;
+  if (!specimenId)
+    throw new Error(
+      "This recording is missing its saved reference. Refresh the library and try again."
+    );
+  await mushroomSpecimenService.updateSpecimen(specimenId, {
+    comment: note.trim(),
+  });
+}

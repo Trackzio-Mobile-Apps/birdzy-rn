@@ -19,6 +19,10 @@ export interface AddToCollectionBottomSheetProps {
   mushroomName?: string;
   /** Called when user taps Done with selected collection id. Sheet is NOT closed automatically. */
   onConfirm: (collectionId: string) => void | Promise<void>;
+  onConfirmMultiple?: (collectionIds: string[]) => Promise<void>;
+  selectedCollectionIds?: string[];
+  completedCollectionIds?: string[];
+  onSelectionChange?: (collectionIds: string[]) => void;
   /** When provided, "Add New" opens this callback (e.g. show Create Collection sheet). Do not navigate away. */
   onRequestCreateNew?: () => void;
   /** When this value changes, the sheet refetches the collection list (e.g. after creating a new collection). */
@@ -35,6 +39,10 @@ export const AddToCollectionBottomSheet: React.FC<
   birdId,
   mushroomId,
   onConfirm,
+  onConfirmMultiple,
+  selectedCollectionIds,
+  completedCollectionIds,
+  onSelectionChange,
   onRequestCreateNew,
   refreshTrigger,
   initialSelectedCollectionId,
@@ -52,6 +60,10 @@ export const AddToCollectionBottomSheet: React.FC<
         payload={{
           birdId: resolvedBirdId,
           onConfirm,
+          onConfirmMultiple,
+          selectedCollectionIds,
+          completedCollectionIds,
+          onSelectionChange,
           onRequestCreateNew,
           refreshTrigger,
           initialSelectedCollectionId,

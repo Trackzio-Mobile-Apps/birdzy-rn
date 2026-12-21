@@ -100,7 +100,7 @@ Single sticky geographic selection, tap-again deselection and native cluster cir
 ## 2026-12-08 — Map UI polish
 
 - Header no longer shows the broken refresh “?” control.
-- Every green disc shows a count (abbreviated for clusters; 1 for a lone sighting) and scales with zoom. Green activity discs use a **36 → 48 → 60 → 72** px ladder (lone **36**); the selected disc is **72** px with Figma fill rgba(114,84,129,0.20) and stroke #785284. A selected group removes its green sightings, keeps the count, and shows a photo pin for each species. Spotted Now and Year-round list that group until it is cleared. Expanded selection: **View all** → `ExploreArea`; a lone selected bird uses the Figma floating card (`8717:61771`).
+- Every green disc shows a count (abbreviated for clusters; 1 for a lone sighting) and scales with zoom. Green activity discs use a **36 → 48 → 60 → 72** px ladder (lone **36**); the selected disc is **72** px and uses the orange selected-area colors. A selected group removes its green sightings, keeps the count, and shows a photo pin for each species. Spotted Now and Year-round list that group until it is cleared. Expanded selection: **View all** → `ExploreArea`; a lone selected bird uses the Figma floating card (`8717:61771`).
 - Selecting an area reverse-geocodes the center into the Current Location value.
 - Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
 - Search focus keeps the label and shows ✕; ✕ clears and dismisses. Typing edits the label instead of replacing it on the first character.

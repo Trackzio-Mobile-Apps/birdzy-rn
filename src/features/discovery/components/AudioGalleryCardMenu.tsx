@@ -29,9 +29,11 @@ type Props = {
   renameLabel: string;
   deleteLabel: string;
   cropLabel?: string;
+  notesLabel?: string;
   onRename: () => void;
   onDelete: () => void;
   onCrop?: () => void;
+  onNotes?: () => void;
   onClose: () => void;
 };
 
@@ -59,9 +61,11 @@ export function AudioGalleryCardMenu({
   renameLabel,
   deleteLabel,
   cropLabel,
+  notesLabel,
   onRename,
   onDelete,
   onCrop,
+  onNotes,
   onClose,
 }: Props) {
   const theme = useTheme();
@@ -72,7 +76,8 @@ export function AudioGalleryCardMenu({
   if (!anchor) return null;
 
   const showCrop = typeof onCrop === "function" && !!cropLabel;
-  const rowCount = showCrop ? 3 : 2;
+  const showNotes = typeof onNotes === "function" && !!notesLabel;
+  const rowCount = 2 + (showCrop ? 1 : 0) + (showNotes ? 1 : 0);
   const menuHeight =
     rowCount * ROW_HEIGHT + Math.max(0, rowCount - 1) * ROW_GAP;
 
@@ -127,6 +132,28 @@ export function AudioGalleryCardMenu({
               style={[styles.label, { color: palette.label }]}
             >
               {cropLabel}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+        {showNotes ? (
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              onClose();
+              onNotes?.();
+            }}
+            accessibilityRole="button"
+          >
+            <SoundLibraryEditIcon
+              width={20}
+              height={20}
+              color={palette.label}
+            />
+            <Text
+              allowFontScaling={false}
+              style={[styles.label, { color: palette.label }]}
+            >
+              {notesLabel}
             </Text>
           </TouchableOpacity>
         ) : null}

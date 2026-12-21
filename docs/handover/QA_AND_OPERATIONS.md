@@ -393,3 +393,21 @@ See [the integration audit](../audits/integration-audit-2026-12-15.md) for branc
 ## Single-image identify — 17 December 2026
 
 Device check (owner unassigned): capture or gallery → crop → review must show one photo and Identify Bird only (no Add Another Photo, no empty second slot). No closer-photo tip after crop or on return to camera. Identify must send a single image. Removing the photo returns to camera; a second crop (e.g. back then recapture) replaces the first. Automated: `__tests__/camera/captureReview.test.ts`, `captureDesigns.test.tsx`, `captureMultiSubmit.test.ts`.
+
+## 19 December 2026 PRD regression checklist
+
+Automated source checks are in the changelog. Device acceptance remains open: verify opens 1/2/7 popup order and granted/blocked permission paths; 5/6 Ask AI boundary and midnight reset; stop disabled under 10s and automatic at 60s; 10/15/25 selection playback and actual uploaded duration; sound save under Identified; Identified cannot be unchecked; 49 existing entries plus two destinations triggers upgrade; partial multi-save failure is reported; sticky dismissal survives Home reload; selected map cluster is orange in both themes; all configured platform store links appear in feed shares; Switch Plan is absent. Test native image attachments only after the integration recorded in [coverage](../prd-coverage-2026-12-19.md) exists.
+
+## 19 December 2026 app-side follow-up acceptance
+
+Automated checks cover attachment preparation/failure/cancel, grouped likes/read state, collection partial-save retry and comment mutation ownership/payloads. Native/device acceptance remains open. Verify two attached images with app links, cancelled share without error, grouped likes opening the correct post and clearing the group badge, failure after the first collection write followed by retry without a duplicate, edit draft preservation on permission/network failure, reply-delete counters and comment-report admin target visibility. Native builds were stopped on user instruction; do not run further builds for this task.
+
+## Firebase Feed validation — 19 December 2026
+
+Full app Jest: **169 suites / 1,223 tests passed**. Firebase handler tests: **10 passed**. Actual demo-project Firestore emulator: **4 passed**, including report anti-forgery, readable comments/replies, denied raw client writes, and real Admin create/edit/delete transactions/counters. The first simultaneous whole-app run hit two unrelated 5-second rendering timeouts; the rerun after that contention passed without timeout/configuration changes. No builds, deployment, production writes or live-session acceptance were performed.
+
+After configuration/deployment, verify real `/auth/me` accepts the session for the intended Firebase environment, legacy comment ownership, other-user denial, notifications, offline retry and old-client rollout compatibility. See [Firebase rollout](../../functions/README.md).
+
+## Remaining PRD client corrections — 19 December 2026
+
+Automated: full Jest **170 suites / 1,227 tests passed**; TypeScript passed; changed-source ESLint **0 errors / 217 warnings**. Device acceptance remains open: 5-star Rate Us stops future prompts; 1–4 stars keep the schedule until feedback is submitted; Calls & Songs preview shows a call and a song; Explore Not Now lands on the map without results; Settings Manage Subscription opens plans/status; Ask AI first visit shows text then image tips; unknown library Notes persist after reload; feed cards show two images; Home inline banner returns after leaving and reopening Home.

@@ -42,7 +42,7 @@ interface RemoteConfigValues {
   // Subscription
   subscriptionSessionInterval: number;
   subscriptionDelayMs: number;
-  subscriptionFirstSessionDiscount: number; // Discount percentage for first session (default: 70)
+  subscriptionFirstSessionDiscount: number; // Discount percentage for first session (default: 50)
   /** 50% offer end time (Unix ms). When > 0 and Date.now() < value, show half_pack (yearly/lifetime). Default 0 = offer inactive. */
   subscription50OfferEndTs: number;
 
@@ -188,7 +188,7 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
   inactivityTimeoutDays: 3,
   subscriptionSessionInterval: 5,
   subscriptionDelayMs: 2000,
-  subscriptionFirstSessionDiscount: 70, // 70% discount for first session
+  subscriptionFirstSessionDiscount: 50, // PRD offer discount
   subscription50OfferEndTs: 0, // 0 = no 50% offer; set to Unix ms (e.g. now + 24h) to enable
   discountTimerDurationHours: 24,
   discountCycleDurationHours: 48,

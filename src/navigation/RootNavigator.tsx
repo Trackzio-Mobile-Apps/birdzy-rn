@@ -1151,7 +1151,7 @@ export const RootNavigator: React.FC<RootNavigatorProps> = ({
             useAppLogsStore
               .getState()
               .info(
-                "[RateUs] High rating (4–5), opening native in-app review",
+                "[RateUs] High rating (5), opening native in-app review",
                 {
                   rating,
                   source: "home",
@@ -1167,6 +1167,7 @@ export const RootNavigator: React.FC<RootNavigatorProps> = ({
             });
             setHasRated(true);
             setShowRateUsModal(false);
+            void markUserRated();
             void sendRatingFeedback({
               domain: "Birds",
               message: "",

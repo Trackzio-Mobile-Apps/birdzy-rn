@@ -144,6 +144,9 @@ const getHomeDisplayName = (rawName?: string): string => {
   return trimmed;
 };
 
+// Dismissal lasts until the JS app session ends, including Home remounts.
+let stickyOfferDismissedThisSession = false;
+
 export const HomeScreen = () => {
   const rootNavigation = useNavigation<RootNavigationProp>();
   const homeStackNavigation = useNavigation<HomeStackNavigationProp>();
@@ -193,6 +196,13 @@ export const HomeScreen = () => {
         return;
       }
     }, [startIdentificationEntry])
+  );
+
+  // Inline promotion can reappear when Home is reopened; sticky stays dismissed for the session.
+  useFocusEffect(
+    useCallback(() => {
+      setShowInlineDiscountBanner(true);
+    }, [])
   );
 
   // Explicit return to Home (e.g. identify error) — block FTUE from hijacking to Catalogue.
@@ -272,7 +282,9 @@ export const HomeScreen = () => {
   const { setRequestShow: setRequestShowLocationPopup } =
     useLocationPopupStore();
   const { setRequestShow: setRequestShowRateUs } = useRateUsRequestStore();
-  const [showDiscountBanner, setShowDiscountBanner] = useState(true);
+  const [showDiscountBanner, setShowDiscountBanner] = useState(
+    !stickyOfferDismissedThisSession
+  );
   const [showInlineDiscountBanner, setShowInlineDiscountBanner] =
     useState(true);
   const registerRunAfterTooltipComplete = useRunAfterTooltipComplete();
@@ -538,7 +550,7 @@ export const HomeScreen = () => {
     } = require("../../../services/remoteConfig/remoteConfig.service");
     const delayMs = getRemoteConfigValue("discountBannerShowDelayMs") ?? 0;
     const t = setTimeout(async () => {
-      setShowDiscountBanner(true);
+      setShowDiscountBanner(!stickyOfferDismissedThisSession);
     }, delayMs);
     return () => clearTimeout(t);
   }, []);
@@ -787,12 +799,19 @@ export const HomeScreen = () => {
               ]}
             >
               {isPremium ? (
-                <View style={[styles.youAreProWrap, isDark && { height: 43 }]} pointerEvents="none">
-                  {isDark ? <DarkHomeProBadge label={strings.home.header.proBadge} /> : <AppImage
+                <View
+                  style={[styles.youAreProWrap, isDark && { height: 43 }]}
+                  pointerEvents="none"
+                >
+                  {isDark ? (
+                    <DarkHomeProBadge label={strings.home.header.proBadge} />
+                  ) : (
+                    <AppImage
                     source={Images.youArePro}
                     style={styles.youAreProImage}
                     resizeMode="contain"
-                  />}
+                    />
+                  )}
                 </View>
               ) : (
                 <TouchableOpacity
@@ -808,11 +827,15 @@ export const HomeScreen = () => {
                   activeOpacity={0.8}
                   style={[styles.goProIconButton, isDark && { height: 43 }]}
                 >
-                  {isDark ? <DarkHomeProBadge label={strings.home.header.goPro} /> : <AppImage
+                  {isDark ? (
+                    <DarkHomeProBadge label={strings.home.header.goPro} />
+                  ) : (
+                    <AppImage
                     source={Images.goPro}
                     style={styles.goProImage}
                     resizeMode="contain"
-                  />}
+                    />
+                  )}
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -879,7 +902,7 @@ export const HomeScreen = () => {
                   hours={countdown.hours}
                   minutes={countdown.minutes}
                   seconds={countdown.seconds}
-                  isDiscountActive
+                  isDiscountActive={discountOffer.isActive}
                   onClose={() => setShowInlineDiscountBanner(false)}
                   onSubscribe={() => {
                     analyticsService.logEvent(EVENTS.subs_discount_banner);
@@ -1030,10 +1053,11 @@ export const HomeScreen = () => {
               hours={countdown.hours}
               minutes={countdown.minutes}
               seconds={countdown.seconds}
-              isDiscountActive
+              isDiscountActive={discountOffer.isActive}
               onClose={async () => {
                 const sessionCount = await getSessionCount();
                 markDiscountBannerClosed(sessionCount);
+                stickyOfferDismissedThisSession = true;
                 setShowDiscountBanner(false);
               }}
               onPress={() => {

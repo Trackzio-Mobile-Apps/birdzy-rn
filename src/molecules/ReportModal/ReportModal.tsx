@@ -59,6 +59,7 @@ export interface ReportModalProps {
   variant?: ReportModalVariant;
   /** When false, submit works with an empty message (e.g. block user). */
   requireMessage?: boolean;
+  initialMessage?: string;
 }
 
 export const ReportModal: React.FC<ReportModalProps> = ({
@@ -73,10 +74,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   submitLabel: submitLabelProp,
   variant = "bird",
   requireMessage = true,
+  initialMessage = "",
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
   const [message, setMessage] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const textInputRef = useRef<TextInput>(null);
@@ -88,12 +91,14 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const submitLabel = submitLabelProp ?? preset.submitButton;
 
   useEffect(() => {
+    setSubmitError(null);
+    if (visible) setMessage(initialMessage);
     if (!visible) {
       setMessage("");
       setIsSubmitting(false);
       setKeyboardVisible(false);
     }
-  }, [visible]);
+  }, [visible, initialMessage]);
 
   useEffect(() => {
     const showEvent =
@@ -115,6 +120,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const handleSubmit = async () => {
     const trimmed = message.trim();
     if (isSubmitting || (requireMessage && !trimmed)) return;
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
       textInputRef.current?.blur();
@@ -128,6 +134,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         setTimeout(resolve, KEYBOARD_LAYOUT_SETTLE_MS)
       );
       onClose();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Could not save. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -289,6 +297,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               >
                 {MESSAGE_LABEL}
               </Text>
+              {submitError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{submitError}</Text> : null}
               <TextInput
                 ref={textInputRef}
                 accessibilityLabel={MESSAGE_LABEL}

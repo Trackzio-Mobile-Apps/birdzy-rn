@@ -8,15 +8,15 @@ export const EXPLORE_COLORS = {
   sightingsFill: "#159945",
   sightingsOpacity: 0.2,
   sightingsBackground: "rgba(21,153,69,0.2)",
-  /** Figma "Selected Area": fill rgba(114, 84, 129, 0.20), stroke #785284 (1px). */
-  selectedStroke: "#785284",
-  selectedFill: "#725481",
+  /** PRD selected area uses orange, distinct from green sightings. */
+  selectedStroke: "#E87524",
+  selectedFill: "#E87524",
   selectedOpacity: 0.2,
-  selectedBackground: "rgba(114,84,129,0.2)",
+  selectedBackground: "rgba(232,117,36,0.2)",
   /** Dark mode "Selected Area": match selected cluster fill/stroke. */
-  selectedStrokeDark: "#785284",
-  selectedFillDark: "#725481",
-  selectedBackgroundDark: "rgba(114,84,129,0.2)",
+  selectedStrokeDark: "#FF9648",
+  selectedFillDark: "#FF9648",
+  selectedBackgroundDark: "rgba(232,117,36,0.2)",
   /** Brand outline along the home/catalogue map-banner edge. */
   mapOutlineLight: "#785284",
   mapOutlineDark: "#16B6B4",

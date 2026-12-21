@@ -88,3 +88,16 @@ The check inspects DEX class definitions and the arm64 library in the final APK;
 ## OTA update lane — 15 December 2026
 
 [OTA adoption and operations plan](../OTA_UPDATES.md). OTA is not installed or activated in this checkout by this documentation change. Before a first OTA release, ship and validate a native OTA-enabled binary, bind its app/platform/channel/runtime/environment, and complete signed-release offline/apply/rollback and critical-flow acceptance. Native audio/JNI/R8 fixes still require a binary. The shared developer guide contains proposed provider commands; none were executed here.
+
+## 19 December 2026 native sharing integration
+
+The PRD branch adds pinned `react-native-share` 12.2.0 and RNShare CocoaPods lock entries. Rebuild Android/iOS before releasing; a JS-only update cannot install the native module. No build completion or release is claimed: build attempts were stopped at the user's request. Accept one/two-image shares, text-only share, cancel, failed image download and both configured store links on native targets.
+
+## Firebase comment rollout — 19 December 2026
+
+Do not deploy the new read-only comment rules alone. Configure/deploy the `birdzy-feed` functions codebase in development, accept its existing-session verification, release the matching client, then coordinate minimum-version acceptance before tightening rules. Repeat for production only after approval/acceptance. Existing generic Firebase deploy commands include rules; use the scoped procedure in [functions/README.md](../../functions/README.md). No deployment was run; function deployment invokes managed Cloud Build, which remains outside the user's no-build instruction.
+
+
+## 21 December 2026 — Dev Feed invocation setting
+
+Birdzy dev's `feedcommentmutation` alone has Cloud Run IAM invoker checking disabled; the app bearer-token checks remain active. Organization policies, production and other services were not changed. Both URL aliases reject missing/invalid app tokens with 401. No build/redeploy ran; the service configuration reused the existing image. See [function guide](../../functions/README.md) for rollback and the existing `invoker: "public"` future-deployment caveat. Successful authenticated mutations still need acceptance.

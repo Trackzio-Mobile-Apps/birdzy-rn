@@ -418,6 +418,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         title={item.title}
         content={item.content || item.caption}
         image={item.image}
+        images={item.imageUrls}
         itemName={item.itemName}
         likes={item.likes || 0}
         comments={item.comments || 0}
@@ -429,7 +430,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         onComment={() => handleComment(item.id)}
         onShare={async () => {
           const { sharePost } = require("../../../utils/shareUtils");
-          await sharePost(item.id, item.content || "", item.image);
+          await sharePost(item.id, item.content || "", item.image, item.title, item.imageUrls);
         }}
         onOptions={(anchorTop) => handlePostOptions(item, anchorTop)}
         style={{

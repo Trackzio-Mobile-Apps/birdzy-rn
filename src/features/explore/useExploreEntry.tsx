@@ -63,7 +63,10 @@ export function useExploreEntry() {
     <>
       <LocationPermissionPopup
         visible={location.showEnablePopup}
-        onClose={() => location.setShowEnablePopup(false)}
+        onClose={() => {
+          location.setShowEnablePopup(false);
+          goToMap();
+        }}
         loading={location.loading}
         onAllowLocation={async () => {
           if (await location.handleAllowLocation()) goToMap();

@@ -252,3 +252,13 @@ The existing Firebase loader/default registration now includes these numeric par
 - `freeUserStepByStepLimit`: 10; separate lifetime wizard quota.
 
 Defaults and the deployable `remoteconfig.template.json` are updated locally. Getters merge new defaults with existing cached values so a cache from an earlier version retains the new wizard default. No Firebase template was deployed. Existing combined v2 usage is conservatively retained against photo allowance; the sound ledger imports the legacy sound counter when available. New sound and wizard ledgers have separate storage namespaces and retain guest-to-account transfer behavior. Previously combined v2 usage cannot be reliably split by mode. Changing limits does not erase used counts. Cross-device/reinstall enforcement still requires an authoritative backend ledger.
+
+## 19 December 2026 PRD defaults
+
+No environment variables or loading behavior changed. Subscription and notification session intervals retain their Remote Config keys/default 5; client scheduling now anchors at open 2. The legacy first-session discount fallback now agrees with the template at 50%; popup discount is fixed at the PRD's 50%. Store URLs still require a valid Birdzy iOS listing configuration for cross-platform sharing. No remote configuration deployment was performed.
+
+## Firebase Feed function configuration — 19 December 2026
+
+New **server-only** parameter: `FEED_AUTH_PROFILE_URL`, the full HTTPS URL of the existing project-specific Bird API `/auth/me`. It is required by Firebase parameterized configuration and validated at request time; no redirects, user-supplied verifier URL or token logging. Blank examples: [handover template](env/functions.env.example), [function template](../../functions/.env.example). Local `functions/.env.<project-id>` files are ignored. Ignored local dev/prod verifier files were prepared from the existing app environment host configuration; no values were printed/committed or deployed.
+
+The app uses its native Firebase project ID (`birdzy-app-dev` or `birdzy-app`) to derive the fixed `us-central1` function endpoint. No new app env variable was added. Native Firebase config remains the environment boundary. See [configuration/rollout](../../functions/README.md).

@@ -136,7 +136,7 @@ export const CAMERA_STRINGS = {
     recordedSound: "Recorded sound",
     selectedWindow: "Selected: {seconds}s",
     tapToPreview: "Tap to preview selected audio",
-    minLength: "Please record at least 9 seconds", // UI uses formatMinRecordingLengthMessage()
+    minLength: "Please record at least 10 seconds", // UI uses formatMinRecordingLengthMessage()
     finalizingRecording: "Processing recording…",
     finalizingAudio: "Finalizing audio…",
     startRecording: "Start recording",
@@ -148,9 +148,9 @@ export const CAMERA_STRINGS = {
     noLocation: "No location",
     cropBody:
       "Your recording is ready. If needed, crop the recording to focus on the bird sound and improve identification accuracy.",
-    crop9s: "9s",
-    crop18s: "18s",
-    crop27s: "27s",
+    crop9s: "10s",
+    crop18s: "15s",
+    crop27s: "25s",
     identifyBird: "Identify bird",
     analysing: "Analyzing...",
     preparingMatches: "Preparing your top matches...",

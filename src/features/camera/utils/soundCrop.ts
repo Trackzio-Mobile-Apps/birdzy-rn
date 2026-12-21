@@ -1,4 +1,4 @@
-export const SOUND_CROP_DURATIONS = [9, 18, 27] as const;
+export const SOUND_CROP_DURATIONS = [10, 15, 25] as const;
 export type SoundCropDuration = (typeof SOUND_CROP_DURATIONS)[number];
 
 /** Shortest allowed crop / identify window (also the library re-crop floor). */
@@ -21,7 +21,7 @@ export function clampSoundCropStart(
 /**
  * Resolve a chip window against source duration.
  * When the source is at least the lower limit, never emit a window shorter than
- * that limit (covers re-cropping an already-cropped 9/18/27s library clip).
+ * that limit (covers re-cropping an already-cropped 10/15/25s library clip).
  */
 export function resolveSoundCropWindow(
   chipSec: SoundCropDuration,

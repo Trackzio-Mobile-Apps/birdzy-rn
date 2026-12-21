@@ -216,6 +216,10 @@ export type AppSheetPayload = {
     birdId?: string;
     /** @deprecated Prefer birdId */
     mushroomId?: string;
+    onConfirmMultiple?: (collectionIds: string[]) => Promise<void>;
+    selectedCollectionIds?: string[];
+  completedCollectionIds?: string[];
+    onSelectionChange?: (collectionIds: string[]) => void;
     onConfirm: (collectionId: string) => void | Promise<void>;
     onRequestCreateNew?: () => void;
     refreshTrigger?: unknown;
@@ -1501,6 +1505,10 @@ function renderContentForType(
         <AddToCollectionContent
           birdId={p.birdId || p.mushroomId || ""}
           onConfirm={p.onConfirm}
+          onConfirmMultiple={p.onConfirmMultiple}
+          selectedCollectionIds={p.selectedCollectionIds}
+          completedCollectionIds={p.completedCollectionIds}
+          onSelectionChange={p.onSelectionChange}
           onRequestCreateNew={p.onRequestCreateNew}
           refreshTrigger={p.refreshTrigger}
           initialSelectedCollectionId={p.initialSelectedCollectionId}
@@ -1570,6 +1578,10 @@ type CollectionItem = {
 function AddToCollectionContent({
   birdId,
   onConfirm,
+  onConfirmMultiple,
+  selectedCollectionIds,
+  completedCollectionIds = [],
+  onSelectionChange,
   onRequestCreateNew,
   refreshTrigger,
   initialSelectedCollectionId,
@@ -1579,6 +1591,10 @@ function AddToCollectionContent({
 }: {
   birdId: string;
   onConfirm: (collectionId: string) => void | Promise<void>;
+  onConfirmMultiple?: (collectionIds: string[]) => Promise<void>;
+  selectedCollectionIds?: string[];
+  completedCollectionIds?: string[];
+  onSelectionChange?: (collectionIds: string[]) => void;
   onRequestCreateNew?: () => void;
   refreshTrigger?: unknown;
   initialSelectedCollectionId?: string;
@@ -1589,22 +1605,33 @@ function AddToCollectionContent({
   const preview = useSheetPreview();
   const strings = useStrings();
   const isPremium = useSubscriptionStore(selectIsPremium);
-  const maxItemsPerCollection = COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION;
-  /** Free users: 50 birds total across all collections. Premium: per-collection cap only. */
-  const isCollectionFull = (count: number) =>
-    isPremium && count >= maxItemsPerCollection;
+  // Premium has unlimited storage in V1.
+  const isCollectionFull = (_count: number) => false;
   const [collections, setCollections] = useState<CollectionItem[]>([]);
-  const [totalSpecimenCount, setTotalSpecimenCount] = useState(0);
+  const [totalSpecimenCount, setTotalSpecimenCount] = useState(-1);
   const [loading, setLoading] = useState(false);
   const atFreeSpecimenCap =
     !isPremium && totalSpecimenCount >= getFreeSpecimenLimit();
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedCollectionId ?? null
   );
+  const [selectedIds, setSelectedIds] = useState<string[]>([
+    ...new Set([
+      ...(selectedCollectionIds ?? []),
+      ...completedCollectionIds,
+      ADD_TO_COLLECTION_IDS.IDENTIFIED,
+      ...(initialSelectedCollectionId ? [initialSelectedCollectionId] : []),
+    ]),
+  ]);
   const [confirming, setConfirming] = useState(false);
 
   const fetchCollections = useCallback(async () => {
-    if (preview) { setCollections(PREVIEW_COLLECTIONS); setLoading(false); return; }
+    if (preview) {
+      setCollections(PREVIEW_COLLECTIONS);
+      setTotalSpecimenCount(0);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [res, identifiedPage, wishlistPage, allSpecimensPage] =
@@ -1641,17 +1668,10 @@ function AddToCollectionContent({
                 totalPages: 0,
               },
             })),
-          mushroomSpecimenService
-            .fetchAllSpecimens({}, { pageNo: 0, pageSize: 1 })
-            .catch(() => ({
-              data: [],
-              pagination: {
-                totalCount: 0,
-                pageNo: 0,
-                pageSize: 1,
-                totalPages: 0,
-              },
-            })),
+          mushroomSpecimenService.fetchAllSpecimens(
+            {},
+            { pageNo: 0, pageSize: 1 }
+          ),
         ]);
 
       const identifiedCount = identifiedPage.pagination?.totalCount ?? 0;
@@ -1697,6 +1717,23 @@ function AddToCollectionContent({
   }, [refreshTrigger, fetchCollections]);
 
   const handleDone = async () => {
+    if (onConfirmMultiple) {
+      if (loading || (!isPremium && totalSpecimenCount < 0) || confirming) return;
+      if (
+        !isPremium &&
+        totalSpecimenCount + selectedIds.filter(id => !completedCollectionIds.includes(id)).length > getFreeSpecimenLimit()
+      ) {
+        onShowUpgrade?.();
+        return;
+      }
+      setConfirming(true);
+      try {
+        await onConfirmMultiple(selectedIds);
+      } finally {
+        setConfirming(false);
+      }
+      return;
+    }
     if (!selectedId) return;
     if (atFreeSpecimenCap) {
       onShowUpgrade?.();
@@ -1718,9 +1755,11 @@ function AddToCollectionContent({
 
   const selected = collections.find((c) => c.collectionId === selectedId);
   const canConfirm =
-    !!selectedId &&
+    (!!onConfirmMultiple || !!selectedId) &&
     !confirming &&
-    !atFreeSpecimenCap &&
+    !loading &&
+    (isPremium || totalSpecimenCount >= 0) &&
+    (!atFreeSpecimenCap || (onConfirmMultiple && selectedIds.every(id => completedCollectionIds.includes(id)))) &&
     !(selected && isCollectionFull(selected.specimenCount));
   const _sheetBg = isDark ? APP_COLORS.homeSurfaceDark : APP_COLORS.surfaceWhite;
   const textPrimary = theme.colors.textPrimary;
@@ -1751,9 +1790,11 @@ function AddToCollectionContent({
           keyboardShouldPersistTaps="handled"
         >
           {collections.map((item) => {
-            const selected = selectedId === item.collectionId;
-            const full =
-              atFreeSpecimenCap || isCollectionFull(item.specimenCount);
+            const selected = onConfirmMultiple
+              ? selectedIds.includes(item.collectionId)
+              : selectedId === item.collectionId;
+            const completed = completedCollectionIds.includes(item.collectionId);
+            const full = !completed && (atFreeSpecimenCap || isCollectionFull(item.specimenCount));
             return (
               <TouchableOpacity
                 key={item.collectionId}
@@ -1767,6 +1808,7 @@ function AddToCollectionContent({
                   },
                 ]}
                 onPress={() => {
+                  if (completed || confirming) return;
                   if (atFreeSpecimenCap) {
                     onShowUpgrade?.();
                     return;
@@ -1775,7 +1817,15 @@ function AddToCollectionContent({
                     onShowUpgrade?.();
                     return;
                   }
-                  setSelectedId(item.collectionId);
+                  if (onConfirmMultiple) {
+                    if (item.collectionId === ADD_TO_COLLECTION_IDS.IDENTIFIED)
+                      return;
+                    const next = selectedIds.includes(item.collectionId)
+                      ? selectedIds.filter((id) => id !== item.collectionId)
+                      : [...selectedIds, item.collectionId];
+                    setSelectedIds(next);
+                    onSelectionChange?.(next);
+                  } else setSelectedId(item.collectionId);
                 }}
               >
                 <MaterialIcons
@@ -1791,7 +1841,7 @@ function AddToCollectionContent({
                   style={{ flex: 1, color: textPrimary }}
                   numberOfLines={1}
                 >
-                  {item.name}
+                  {item.name}{completed ? " — Saved" : ""}
                 </Text>
                 {full ? (
                   <Text
@@ -2014,7 +2064,7 @@ function UserCollectionPickerContent({
       : strings.collection.addToAnotherCollection;
   const maxItemsPerCollection = COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION;
   const isCollectionFull = (count: number) =>
-    isPremium && count >= maxItemsPerCollection;
+    !isPremium && count >= maxItemsPerCollection;
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -2203,7 +2253,12 @@ function CommunityRulesContent({
   const { communityRules } = config;
 
   return (
-    <View style={[styles.communityRulesContainer, isDark && { backgroundColor: theme.colors.surfacePrimary }]}>
+    <View
+      style={[
+        styles.communityRulesContainer,
+        isDark && { backgroundColor: theme.colors.surfacePrimary },
+      ]}
+    >
       <View style={styles.communityRulesScrollWrap}>
         <ScrollView
           showsVerticalScrollIndicator={true}
@@ -2627,14 +2682,20 @@ function FeedLimitContent({
         {/* Title/28px/Bold, "Go pro" in Text & icon-Brand 1 */}
         <Text
           allowFontScaling={false}
-          style={[sheetStyles.feedLimitTitle, { color: theme.colors.textPrimary }]}
+          style={[
+            sheetStyles.feedLimitTitle,
+            { color: theme.colors.textPrimary },
+          ]}
         >
           {FEED_LIMIT_COPY.titleBefore}
           {/* The atom Text re-applies body defaults to nested spans, so repeat the
               title typography here or "Go pro" renders at body size. */}
           <Text
             allowFontScaling={false}
-            style={[sheetStyles.feedLimitTitle, { color: theme.colors.textBrand }]}
+            style={[
+              sheetStyles.feedLimitTitle,
+              { color: theme.colors.textBrand },
+            ]}
           >
             {FEED_LIMIT_COPY.titleGoPro}
           </Text>
@@ -2973,7 +3034,7 @@ function RateUsContent({
   const s = MODAL_STRINGS.rateUsModal;
   const handleContinue = () => {
     if (rating === 0) return;
-    if (rating < 4) {
+    if (rating < 5) {
       onLowRating(rating);
       return;
     }

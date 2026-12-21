@@ -26,9 +26,14 @@ The handover is complete only when an incoming owner can run, explain, test, rel
 - [docs/API_CORE.md](../API_CORE.md)
 - [docs/API_DOMAIN_MAPPING.md](../API_DOMAIN_MAPPING.md)
 - [docs/sound-recording-device-qa.md](../sound-recording-device-qa.md)
+- [Firebase Feed functions, tests and staged rollout](../../functions/README.md)
+- [PRD backend requirements and external acceptance](../prd-backend-handoff-2026-12-19.md)
+- [Current PRD alignment and open contracts](../prd-coverage-2026-12-19.md)
 - [docs/prd-coverage-2026-12-10.md](../prd-coverage-2026-12-10.md)
 - [Identification result screens (product DOCX)](../product/Identification-Result-Screens-Product.docx) — backend fields → frontend sections
 - [src/features/explore/README.md](../../src/features/explore/README.md)
+- [Catalogue quick chips / tags](../catalogue-quick-chips.md) — category tab values, filteritems source, collection rename/delete
+- [Product clarifications (Ashmita, Dec 2026)](../product/Birdzy-Product-Clarifications-Ashmita-2026-12-18.docx) — FTUE tooltips, Home banners, Explore tap, empty collection CTA, sound names, feed share
 
 ## Documentation freshness
 

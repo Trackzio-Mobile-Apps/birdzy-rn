@@ -64,7 +64,9 @@ import {
 } from "../components/AudioGalleryCardMenu";
 import {
   deleteGalleryRecording,
+  loadGalleryRecordingNote,
   renameGalleryRecording,
+  updateGalleryRecordingNote,
 } from "../utils/audioGalleryActions";
 import { probeLibraryClipForCrop } from "../utils/librarySoundCrop";
 import { RecordingLimitBanner } from "../components/RecordingLimitBanner";
@@ -94,6 +96,9 @@ export const AudioGalleryScreen: React.FC = () => {
   const [renaming, setRenaming] = useState<BirdGalleryAudioFile | null>(null);
   const [recordingName, setRecordingName] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [noting, setNoting] = useState<BirdGalleryAudioFile | null>(null);
+  const [recordingNote, setRecordingNote] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
   const galleryRequestId = useRef(0);
   const [identified, setIdentified] = useState<BirdGalleryAudioFile[]>([]);
   const [unknown, setUnknown] = useState<BirdGalleryAudioFile[]>([]);
@@ -173,7 +178,9 @@ export const AudioGalleryScreen: React.FC = () => {
     try {
       await soundRecordingService.play(file.url, {
         onEnd: () => {
-          setPlayingId((current) => (current === file.fileId ? null : current));
+            setPlayingId((current) =>
+              current === file.fileId ? null : current
+            );
         },
       });
     } catch {
@@ -235,7 +242,7 @@ export const AudioGalleryScreen: React.FC = () => {
         });
         return;
       }
-      // Unknown: compulsory 9/18/27s crop before analyze (including re-crop of saved clips).
+      // Unknown: compulsory 10/15/25s crop before analyze (including re-crop of saved clips).
       void openLibraryCrop(file, true);
     },
     [activeTab, navigation, openLibraryCrop]
@@ -245,6 +252,16 @@ export const AudioGalleryScreen: React.FC = () => {
     setCardMenu(null);
     setRecordingName(file.specimen?.commonName ?? "");
     setRenaming(file);
+  }, []);
+
+  const editNotes = useCallback(async (file: BirdGalleryAudioFile) => {
+    setCardMenu(null);
+    setNoting(file);
+    try {
+      setRecordingNote(await loadGalleryRecordingNote(file));
+    } catch {
+      setRecordingNote("");
+    }
   }, []);
 
   const confirmDelete = async () => {
@@ -300,6 +317,22 @@ export const AudioGalleryScreen: React.FC = () => {
       );
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const saveNote = async () => {
+    if (!noting || savingNote) return;
+    setSavingNote(true);
+    try {
+      await updateGalleryRecordingNote(noting, recordingNote);
+      setNoting(null);
+    } catch (e) {
+      Alert.alert(
+        strings.menuNotes,
+        e instanceof Error ? e.message : "Could not save this note."
+      );
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -612,11 +645,15 @@ export const AudioGalleryScreen: React.FC = () => {
       <AudioGalleryCardMenu
         anchor={cardMenu?.anchor ?? null}
         renameLabel={strings.menuRename}
+        notesLabel={strings.menuNotes}
         deleteLabel={strings.menuDelete}
         cropLabel={strings.menuCrop}
         onClose={() => setCardMenu(null)}
         onCrop={() => {
           if (cardMenu) void openLibraryCrop(cardMenu.item);
+        }}
+        onNotes={() => {
+          if (cardMenu) void editNotes(cardMenu.item);
         }}
         onRename={() => {
           if (cardMenu) editUnknown(cardMenu.item);
@@ -679,6 +716,70 @@ export const AudioGalleryScreen: React.FC = () => {
                 <ActivityIndicator color={colors.primaryCTA} />
               ) : (
                 <Text style={{ color: colors.primaryCTA }}>Save</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={noting != null}
+        onClose={() => {
+          if (!savingNote) setNoting(null);
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: colors.surfacePrimary,
+            borderRadius: 16,
+            padding: 20,
+            gap: 16,
+          }}
+        >
+          <Text variant="headline" weight="bold">
+            {strings.notesTitle}
+          </Text>
+          <TextInput
+            value={recordingNote}
+            onChangeText={setRecordingNote}
+            placeholder={strings.notesPlaceholder}
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            accessibilityLabel={strings.notesTitle}
+            autoFocus
+            editable={!savingNote}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border0,
+              borderRadius: 8,
+              padding: 12,
+              minHeight: 96,
+              color: colors.textPrimary,
+              textAlignVertical: "top",
+            }}
+          />
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "flex-end",
+              gap: 24,
+            }}
+          >
+            <TouchableOpacity
+              disabled={savingNote}
+              onPress={() => setNoting(null)}
+            >
+              <Text>{strings.cancel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              disabled={savingNote}
+              onPress={() => void saveNote()}
+            >
+              {savingNote ? (
+                <ActivityIndicator color={colors.primaryCTA} />
+              ) : (
+                <Text style={{ color: colors.primaryCTA }}>
+                  {strings.notesSave}
+                </Text>
               )}
             </TouchableOpacity>
           </View>

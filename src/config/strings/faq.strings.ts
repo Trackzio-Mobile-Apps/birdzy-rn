@@ -63,7 +63,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "6",
       question: "What's the difference between free and premium?",
       answer:
-        "Free includes 30 photo identifications, 10 sound identifications, and 10 step-by-step identifications by default, up to 50 birds, 2 custom collections, 20 saved recordings, 1 Ask AI query per day, and 1 community post per day. Premium removes these limits and unlocks full detail sections on species pages.",
+        "Free includes 30 photo identifications, 10 sound identifications, and 10 step-by-step identifications by default, up to 50 birds, 2 custom collections, 20 saved recordings, 5 Ask AI queries per day, and 1 community post per day. Premium removes these limits and unlocks full detail sections on species pages.",
     },
     {
       id: "7",
@@ -99,7 +99,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "12",
       question: "How does Ask AI work?",
       answer:
-        "Ask AI is your birding assistant. Ask about field marks, calls, behaviour, habitat, migration, or share a photo for help narrowing an ID. Tap a suggested question to get started. Free users get 1 query per day; Premium unlocks unlimited chat.",
+        "Ask AI is your birding assistant. Ask about field marks, calls, behaviour, habitat, migration, or share a photo for help narrowing an ID. Tap a suggested question to get started. Free users get 5 queries per day; Premium unlocks unlimited chat.",
     },
     {
       id: "12a",
@@ -117,7 +117,7 @@ export const FAQ_STRINGS_TEMPLATE = {
       id: "14",
       question: "What is Bird of the Day?",
       answer:
-        "Each day we feature a species with photos and facts. Free users get one feature per day; Premium can refresh for more.",
+        "Each day we feature a species with photos and facts. Free users get one feature per day; Premium can view up to 3 featured birds per day.",
     },
     {
       id: "15",

@@ -63,7 +63,10 @@ import {
 } from "./BirdDetailSections";
 import { COLLECTION_STRINGS } from "../../../config/strings/collection.strings";
 import type { BirdSoundsScreenParams } from "../../../navigation/types";
-import { buildBirdSoundListItems } from "../utils/birdSoundListItems";
+import {
+  buildBirdSoundListItems,
+  selectBirdSoundPreviewItems,
+} from "../utils/birdSoundListItems";
 import type { MushroomDetail } from "../../../types/mushrooms.types";
 import { getDisplayName } from "../../../utils/mushroomDisplayUtils";
 import { FIGMA_TOKENS } from "../../../design-system/colors/figmaTokens";
@@ -800,10 +803,15 @@ export const BirdDetailsScrollSections: React.FC<Props> = ({
   };
   const hasSounds =
     soundUrls.length > 0 || (userCapturedSounds?.length ?? 0) > 0;
-  const totalSoundCount = buildBirdSoundListItems({
+  const soundItems = buildBirdSoundListItems({
     soundUrls,
     userCapturedSounds,
-  }).length;
+  });
+  const totalSoundCount = soundItems.length;
+  const previewSoundCount = selectBirdSoundPreviewItems(
+    soundItems,
+    BIRD_SOUND_PREVIEW_COUNT
+  ).length;
 
   const openBirdSounds = useCallback(() => {
     navigation.navigate("BirdSounds", {
@@ -861,7 +869,7 @@ export const BirdDetailsScrollSections: React.FC<Props> = ({
               ? `${birdStrings.sections.sounds} (${totalSoundCount})`
               : birdStrings.sections.sounds}
           </Text>
-          {hasSounds && totalSoundCount > BIRD_SOUND_PREVIEW_COUNT ? (
+          {hasSounds && totalSoundCount > previewSoundCount ? (
             <TouchableOpacity
               onPress={openBirdSounds}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

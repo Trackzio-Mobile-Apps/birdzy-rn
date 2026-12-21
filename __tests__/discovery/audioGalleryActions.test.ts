@@ -1,6 +1,8 @@
 import {
   deleteGalleryRecording,
+  loadGalleryRecordingNote,
   renameGalleryRecording,
+  updateGalleryRecordingNote,
 } from "../../src/features/discovery/utils/audioGalleryActions";
 import { mushroomSpecimenService } from "../../src/services/specimen/mushroomSpecimen.service";
 import type { BirdGalleryAudioFile } from "../../src/services/api/features/bird.api.types";
@@ -53,5 +55,16 @@ it("persists an unknown recording name", async () => {
   expect(mushroomSpecimenService.updateSpecimen).toHaveBeenCalledWith(
     "bird-1",
     { commonName: "Backyard song" }
+  );
+});
+it("loads and saves an unknown recording note", async () => {
+  jest
+    .mocked(mushroomSpecimenService.getSpecimenDetails)
+    .mockResolvedValue({ comment: "Heard at dusk" } as never);
+  await expect(loadGalleryRecordingNote(file)).resolves.toBe("Heard at dusk");
+  await updateGalleryRecordingNote(file, "  Near the pond  ");
+  expect(mushroomSpecimenService.updateSpecimen).toHaveBeenCalledWith(
+    "bird-1",
+    { comment: "Near the pond" }
   );
 });

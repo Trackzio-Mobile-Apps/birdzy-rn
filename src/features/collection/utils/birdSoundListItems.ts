@@ -44,6 +44,15 @@ function catalogSoundTitle(url: string): string {
   return strings.callPrefix;
 }
 
+export function isBirdSongUrl(url: string): boolean {
+  return url.toLowerCase().includes("song");
+}
+
+export function isBirdCallUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return lower.includes("call") && !lower.includes("song");
+}
+
 function asUrlList(value?: string[]): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((url) => typeof url === "string" && url.trim().length > 0);
@@ -80,22 +89,16 @@ export function buildBirdSoundListItems(input: {
     });
   });
 
-  let songIndex = 0;
-  let callIndex = 0;
-  catalogUrls.forEach((url, index) => {
-    const lower = url.toLowerCase();
-    let title: string;
-    if (lower.includes("song")) {
-      songIndex += 1;
-      title = `${catalogSoundTitle(url)} ${songIndex}`;
-    } else if (lower.includes("call")) {
-      callIndex += 1;
-      title = `${catalogSoundTitle(url)} ${callIndex}`;
-    } else {
-      callIndex += 1;
-      title = `${catalogSoundTitle(url)} ${callIndex}`;
-    }
+  const calls: string[] = [];
+  const songs: string[] = [];
+  const otherCatalog: string[] = [];
+  catalogUrls.forEach((url) => {
+    if (isBirdSongUrl(url)) songs.push(url);
+    else if (isBirdCallUrl(url)) calls.push(url);
+    else otherCatalog.push(url);
+  });
 
+  const pushCatalog = (url: string, index: number, title: string) => {
     items.push({
       id: `catalog-${url}-${index}`,
       url,
@@ -103,7 +106,46 @@ export function buildBirdSoundListItems(input: {
       durationLabel: formatBirdSoundDuration(input.durationsSec?.[url]),
       durationSec: input.durationsSec?.[url],
     });
+  };
+
+  calls.forEach((url, index) => {
+    pushCatalog(url, index, `${catalogSoundTitle(url)} ${index + 1}`);
+  });
+  otherCatalog.forEach((url, index) => {
+    pushCatalog(
+      url,
+      calls.length + index,
+      `${catalogSoundTitle(url)} ${calls.length + index + 1}`
+    );
+  });
+  songs.forEach((url, index) => {
+    pushCatalog(
+      url,
+      calls.length + otherCatalog.length + index,
+      `${catalogSoundTitle(url)} ${index + 1}`
+    );
   });
 
   return items;
+}
+
+/** Collapsed details preview: personal recordings alongside one call and one song. */
+export function selectBirdSoundPreviewItems(
+  items: BirdSoundListItem[],
+  catalogLimit = 2
+): BirdSoundListItem[] {
+  const userItems = items.filter((item) => item.isUserRecording);
+  const catalogItems = items.filter((item) => !item.isUserRecording);
+  const firstCall = catalogItems.find((item) => isBirdCallUrl(item.url));
+  const firstSong = catalogItems.find((item) => isBirdSongUrl(item.url));
+  const catalogPreview: BirdSoundListItem[] = [];
+
+  if (firstCall) catalogPreview.push(firstCall);
+  if (firstSong) catalogPreview.push(firstSong);
+  for (const item of catalogItems) {
+    if (catalogPreview.length >= catalogLimit) break;
+    if (!catalogPreview.includes(item)) catalogPreview.push(item);
+  }
+
+  return [...userItems, ...catalogPreview.slice(0, catalogLimit)];
 }

@@ -192,3 +192,17 @@ Measurement/contract follow-up:
 - A18: AI sends only the current message/images with no explicit conversation ID/history. Verify server context/session behavior before claiming multi-turn context is broken or supported.
 
 Seven isolated diagnostic scenarios reproduced six findings (A01 has two scenarios). A direct real StackRouter check also returned null for Explore's BirdSounds action. All 133 existing Jest suites / 1,035 tests and standard TypeScript passed. Whole-source ESLint reports **1 error / 987 warnings**; the error is an unused Images import in CreatePostScreen.tsx:60. This differs from the earlier zero-error scoped lint. No new native build, device interaction, FPS/TTI/heap profiling, live API writes or store acceptance ran in this audit. The diagnostic harness was temporary and intentionally asserted bad outcomes; it was removed from the normal regression suite.
+
+## 19 December 2026 — PRD app-side completion and required backend handoff
+
+Native image sharing, in-app like grouping, active-flow collection partial-save retry and comment ownership UI/services are now implemented in source. This supersedes earlier descriptions that those app integrations were absent. Comment edit/delete remains blocked by deployed owner authentication. Audio-only Unknown saves and shared edits across specimen copies remain backend requirements. Exactly-once save guarantees across lost responses/restarts need server idempotency. See the [definitive backend/external list](../prd-backend-handoff-2026-12-19.md).
+
+Owners remain unassigned. Native build attempts stopped at user request; no completed native build, device/store acceptance or deployed backend verification. Source tests do not close these acceptance items.
+
+## 19 December 2026 — Feed Firebase implementation supersedes comment-auth blocker
+
+The comment-auth item is resolved in source using the repository's Firebase HTTPS function and existing `/auth/me` contract. No new Bird API endpoint is required. Handler tests and real emulator transactions/rules pass. Configure/deploy the function and coordinate the matching client/rules rollout; live issuer integration and production deployment remain unverified. Existing broader post/legacy/storage policy findings remain outside this comment-subtree change. Owner unassigned. [Rollout](../../functions/README.md).
+
+## 19 December 2026 — remaining PRD client pass
+
+Source now covers Rate Us stop rules, Calls & Songs preview/order, Explore Not Now, Settings Manage Subscription, Ask AI first-use tips, unknown-recording notes, two-image feed display and related copy/limit mismatches. Still open, owner unassigned: audio-only Unknown saves; shared edits across specimen copies; Firebase deployment; catalogue tabs beyond the PRD current set; list-card spectrogram seek; native/device/store acceptance.

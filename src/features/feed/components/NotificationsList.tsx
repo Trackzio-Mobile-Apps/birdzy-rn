@@ -1,3 +1,4 @@
+import { groupFeedNotifications, type NotificationGroup } from "../../notifications/groupFeedNotifications";
 /**
  * Notifications List — feed activity UI (avatar + type badge, bold name, time, unread tint)
  */
@@ -48,17 +49,17 @@ function displayActorName(n: Notification): string {
 }
 
 const NotificationItem: React.FC<{
-  notification: Notification;
+  notification: NotificationGroup;
   onPress: () => void;
 }> = React.memo(
   ({ notification, onPress }) => {
     const theme = useTheme();
     const isDark = useIsDark();
-    const { markAsRead } = useNotificationsStore();
+    const { markManyAsRead } = useNotificationsStore();
 
     const handlePress = () => {
       if (!notification.read) {
-        markAsRead(notification.id);
+        markManyAsRead(notification.memberIds);
       }
       onPress();
     };
@@ -109,7 +110,7 @@ const NotificationItem: React.FC<{
               style={[styles.messageRest, { color: FEED_COLORS.LIKE_ACTIVE }]}
             >
               {" "}
-              liked your post.
+              {notification.actorCount > 1 ? `and ${notification.actorCount - 1} ${notification.actorCount === 2 ? "other" : "others"} liked your post.` : "liked your post."}
             </RNText>
           </RNText>
         );
@@ -150,7 +151,7 @@ const NotificationItem: React.FC<{
           {notification.title}
         </Text>
       );
-    }, [feedType, name, notification.title, theme.colors.text]);
+    }, [feedType, name, notification.title, notification.actorCount, theme.colors.text]);
 
     const AVATAR_SIZE = 52;
 
@@ -196,13 +197,6 @@ const NotificationItem: React.FC<{
         </View>
       </TouchableOpacity>
     );
-  },
-  (prevProps, nextProps) => {
-    return (
-      prevProps.notification.id === nextProps.notification.id &&
-      prevProps.notification.read === nextProps.notification.read &&
-      prevProps.onPress === nextProps.onPress
-    );
   }
 );
 
@@ -223,6 +217,8 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
     }
   }, [visible, fetchNotifications]);
 
+  const groupedNotifications = useMemo(() => groupFeedNotifications(notifications), [notifications]);
+
   const handleItemPress = useCallback(
     (notification: Notification) => {
       onNotificationPress?.(notification);
@@ -231,7 +227,7 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: Notification }) => (
+    ({ item }: { item: NotificationGroup }) => (
       <NotificationItem
         notification={item}
         onPress={() => handleItemPress(item)}
@@ -290,7 +286,7 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
         </View>
       ) : (
         <FlatList
-          data={notifications}
+          data={groupedNotifications}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}

@@ -417,6 +417,7 @@ export type UpdateBirdSpecimenRequest = Partial<{
   matchScore: number | string;
   _collections: string[];
   _archetype: string;
+  comment: string;
 }>;
 
 export interface BirdSpecimenFilterRequest {

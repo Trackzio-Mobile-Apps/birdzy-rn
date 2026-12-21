@@ -166,3 +166,19 @@ Possible Matches retains the complete fetched list; five-at-a-time See more is d
 ## Single-image identify — 17 December 2026
 
 DiagnosisLoading now receives only the primary `image` (no `images` array) from camera/gallery identify; `extraImages` is ignored. One free-quota check per submission. No endpoint or schema change; the multi-image request path remains in code/comments. External Ask AI/feed/quiz return contracts are unchanged.
+
+## 19 December 2026 selected-audio and collection writes
+
+Sound identify still uses the existing multipart endpoint without start/duration fields. The client now exports selected PCM16 frames into a new WAV and uploads that file. Library URLs are downloaded before WAV validation/export. Initial multi-collection save makes one specimen-create request per selected destination, retaining existing captured-photo and sound fields. These requests are not transactional; shared-edit propagation has no supported contract. See [coverage](../prd-coverage-2026-12-19.md).
+
+## 19 December 2026 comments, grouping and retry
+
+`feedService.editComment/deleteComment` use owner-checked Firestore transactions; deployed rules must also authorize the backend user's identity. Parent deletion writes `isDeleted: true`, clears content/likes and decrements post count once, retaining reply addresses. Reply deletion removes the reply and clamps the parent count at zero. Comment reports use existing `reports` with target IDs/type and propagate write failure. In-app notification grouping retains raw notification IDs/read state. Collection retry remembers confirmed destination/specimen IDs for the mounted flow; it is not a server idempotency contract. [Backend requirements](../prd-backend-handoff-2026-12-19.md).
+
+## 19 December 2026 — Firebase-owned comment mutations
+
+This supersedes the earlier comment-auth blocker. App comments/replies now use `src/services/firebase/feedCommentMutation.service.ts` → Firebase HTTPS `feedCommentMutation` in `functions/src`. The function validates the existing app session using existing `GET /auth/me`, derives actor identity server-side and performs transactional create/edit/delete/desired-like writes, counters and notifications. Reports carry verified reporter identity. Proposed nested comment/reply rules allow reads and deny raw client writes. No new Bird API endpoint or Firebase Auth native dependency is required. Deployment is pending, with a required client/rules rollout order in [the Firebase package](../../functions/README.md).
+
+## Unknown recording notes — 19 December 2026
+
+Unknown library notes read and write the existing specimen `comment` field through `GET/PATCH` specimen details. No new gallery endpoint was added. Audio-only Unknown creation remains a backend requirement.

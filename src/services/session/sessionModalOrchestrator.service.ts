@@ -107,7 +107,7 @@ export interface SessionModalState {
 /**
  * Check if subscription screen should be shown (auto-navigate on home)
  * Requirements:
- * - First login (session 1), then every 5 sessions after that (6, 11, 16, ...)
+ * - Second app open, then every 5 opens (2, 7, 12, 17, ...)
  * - Only once per eligible session
  */
 export const shouldShowSubscriptionModal = async (
@@ -118,9 +118,10 @@ export const shouldShowSubscriptionModal = async (
   try {
     const sessionCount = await getSessionCount();
     const sessionInterval = getRemoteConfigValue("subscriptionSessionInterval"); // Default: 5
-    const isFirstLogin = sessionCount === 1;
+    const isFirstLogin = sessionCount === 2;
     const isEveryNthAfterFirst =
-      sessionCount > 1 && (sessionCount - 1) % sessionInterval === 0;
+      sessionCount > 2 &&
+      (sessionCount - 2) % Math.max(1, sessionInterval) === 0;
     if (!isFirstLogin && !isEveryNthAfterFirst) return false;
 
     const shownFor = await AsyncStorage.getItem(
@@ -155,37 +156,28 @@ export const markSubscriptionShownForSession = async (): Promise<void> => {
  * Get subscription discount percentage based on session count
  * Returns configurable first session discount, 50 for subsequent sessions
  */
-export const getSubscriptionDiscountPercentage = async (): Promise<number> => {
-  try {
-    const sessionCount = await getSessionCount();
-    // First session uses configurable discount, all others = 50%
-    const firstSessionDiscount =
-      getRemoteConfigValue("subscriptionFirstSessionDiscount") || 70;
-    return sessionCount === 1 ? firstSessionDiscount : 50;
-  } catch (error) {
-    console.warn("Failed to get subscription discount percentage:", error);
-    return 50; // Default to 50%
-  }
-};
+export const getSubscriptionDiscountPercentage = async (): Promise<number> =>
+  50;
 
 /**
  * Check if notification modal should be shown
  * Requirements:
- * - 1st session, then every 5 sessions after that (6, 11, 16, ...)
+ * - 2nd session, then every 5 sessions after that (2, 7, 12, 17, ...)
  * - After 2 native denials, popup still shows but CTA becomes "Give Permission in Settings"
  */
 export const shouldShowNotificationModal = async (): Promise<boolean> => {
   try {
     const permissionResult = await checkNotificationPermission();
-    if (permissionResult.granted || permissionResult.blocked) {
+    if (permissionResult.granted) {
       return false;
     }
 
     const sessionCount = await getSessionCount();
     const sessionInterval = getRemoteConfigValue("notificationSessionInterval"); // Default: 5
-    const isFirstSession = sessionCount === 1;
+    const isFirstSession = sessionCount === 2;
     const isEveryNthAfterFirst =
-      sessionCount > 1 && (sessionCount - 1) % sessionInterval === 0;
+      sessionCount > 2 &&
+      (sessionCount - 2) % Math.max(1, sessionInterval) === 0;
     if (!isFirstSession && !isEveryNthAfterFirst) return false;
 
     const shownFor = await AsyncStorage.getItem(
@@ -428,21 +420,22 @@ export const markMushroomOfTheDayPopupShown = async (): Promise<void> => {
 /**
  * Check if location permission modal should be shown on home (after subscription flow).
  * Requirements:
- * - 1st session, then every 5 sessions after that (6, 11, 16, ...)
+ * - 2nd session, then every 5 sessions after that (2, 7, 12, 17, ...)
  * - Skip if location already granted
  */
 export const shouldShowLocationModal = async (): Promise<boolean> => {
   try {
     const permissionResult = await checkLocationPermission();
-    if (permissionResult.granted || permissionResult.blocked) {
+    if (permissionResult.granted) {
       return false;
     }
 
     const sessionCount = await getSessionCount();
     const sessionInterval = getRemoteConfigValue("locationSessionInterval");
-    const isFirstSession = sessionCount === 1;
+    const isFirstSession = sessionCount === 2;
     const isEveryNthAfterFirst =
-      sessionCount > 1 && (sessionCount - 1) % sessionInterval === 0;
+      sessionCount > 2 &&
+      (sessionCount - 2) % Math.max(1, sessionInterval) === 0;
     if (!isFirstSession && !isEveryNthAfterFirst) return false;
 
     const shownFor = await AsyncStorage.getItem(LOCATION_SHOWN_FOR_SESSION_KEY);

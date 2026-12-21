@@ -1,5 +1,7 @@
 # Birdzy requirements coverage — 10 December 2026
 
+Historical snapshot; the [19 December PRD alignment](prd-coverage-2026-12-19.md) supersedes its requirements and current-state descriptions.
+
 Compared the 10 December 2026 product requirements with the source on `prd/free-limits-and-wizard-results`. This is a source comparison. It is not a device or store acceptance record.
 
 ## What already matched

@@ -43,6 +43,14 @@ export const ASK_AI_STRINGS = {
   ],
   captureHint: "Snap a bird photo for identification help",
   uploadHint: "Upload a photo from your gallery",
+  onboarding: {
+    textTitle: "Ask with text",
+    textBody: "Type a question or describe a bird you have seen.",
+    imageTitle: "Ask with a photo",
+    imageBody: "Upload a gallery photo or take a picture, then ask about it.",
+    next: "Next",
+    gotIt: "Got it",
+  },
 } as const;
 
 export type AskAiSuggestedPromptId =

@@ -58,11 +58,11 @@ export const HOME_STRINGS = {
     birdSpecimen: "Bird sighting",
     discoverDescription: "Discover amazing birds near you!",
     limitReached:
-      "Daily refresh limit reached. Upgrade to Premium for unlimited refreshes.",
+      "Daily refresh limit reached. Upgrade to Premium for up to 3 featured birds per day.",
     refreshModal: {
       title: "Refresh Limit Reached",
       message:
-        "Free users can refresh Bird of the Day once per day. Upgrade to Premium for unlimited refreshes!",
+        "Free users can view one Bird of the Day per day. Upgrade to Premium for up to 3 featured birds per day!",
       upgrade: "Upgrade to Premium",
     },
   },
@@ -161,10 +161,14 @@ export const HOME_STRINGS = {
       deleteMessage: "This recording will be removed from your library.",
       deleteConfirm: "Delete",
       menuRename: "Rename",
+      menuNotes: "Notes",
       menuDelete: "Delete",
       menuCrop: "Crop",
+      notesTitle: "Recording notes",
+      notesPlaceholder: "Add a note for this recording",
+      notesSave: "Save",
       cropTooShort:
-        "This recording is shorter than 9 seconds and cannot be cropped.",
+        "This recording is shorter than 10 seconds and cannot be cropped.",
       cropProbeFailed: "Could not open this recording for cropping.",
       loadError: "Could not load your audio gallery.",
       retry: "Try again",

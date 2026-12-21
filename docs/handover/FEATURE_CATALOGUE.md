@@ -114,3 +114,25 @@ Capture: src/features/camera/cropEditor, captureReview.ts, useCloserPhotoPrompt.
 - Post details comment/reply actions: [CommentActionSheet](../../src/features/feed/components/CommentActionSheet.tsx). Reply and Copy text; no delete/report endpoint added.
 
 - Home inactive-discount offer: [HomeFullPriceBanner](../../src/features/home/components/HomeFullPriceBanner.tsx), selected by HomeScreen for the dark full-price state; uses existing annual store-price and subscription-navigation contracts.
+
+## PRD app-side follow-up — 19 December 2026
+
+- Native attachment preparation: `src/services/sharing/feedShare.service.ts` and `src/utils/shareUtils.ts`.
+- Notification presentation/read grouping: `src/features/notifications/groupFeedNotifications.ts`, notifications store and Feed `NotificationsList`.
+- Partial collection save progress: `src/features/collection/destinationSaveSession.ts`, BirdDetails and Add-to-Collection picker.
+- Comment ownership actions/edit/delete/report: Feed `CommentActionSheet`, `PostDetailsScreen`, Firestore feed service and shared `ReportModal` error/draft handling.
+
+## Firebase comment write ownership — 19 December 2026
+
+- App HTTP adapter: `src/services/firebase/feedCommentMutation.service.ts`; Feed service retains existing public method signatures.
+- Firebase HTTPS function/schema/session/transaction logic: `functions/src/index.js`, `functions/src/commentMutation.js`.
+- Rules: nested `/posts/{postId}/comments/{commentId}` and replies read-only for clients.
+- Tests/configuration: `functions/test`, `firebase.feed-emulator.json`, [Firebase package guide](../../functions/README.md).
+
+## Remaining PRD client corrections — 19 December 2026
+
+- Ask AI onboarding: `src/features/ask-ai/components/AskAIOnboardingOverlay.tsx`.
+- Calls & Songs preview/order: `src/features/collection/utils/birdSoundListItems.ts`.
+- Unknown recording notes: `src/features/discovery/utils/audioGalleryActions.ts` and Audio Gallery.
+- Explore Not Now: `src/features/explore/useExploreEntry.tsx`.
+- Settings subscription entry: `src/features/settings/screens/SettingsScreen.tsx`.

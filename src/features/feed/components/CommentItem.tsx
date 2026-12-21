@@ -28,6 +28,7 @@ export interface Comment {
   likes: number;
   isLiked?: boolean;
   isMyComment?: boolean;
+  isDeleted?: boolean;
   /** Total replies from the comment doc; `replies` only fills once the thread is opened. */
   replyCount?: number;
   replies?: Reply[];

@@ -153,7 +153,7 @@ export const COLLECTION_STRINGS = {
     minerals: "birds",
     createNew: "Add New",
     limitReached:
-      "You have reached the maximum of 100 birds in your collection. Remove an item or upgrade to add more.",
+      "You have reached the maximum of 50 birds in your collection. Remove an item or upgrade to add more.",
     collectionFull:
       "This collection is full. Choose another collection or remove an item.",
     full: "Full",

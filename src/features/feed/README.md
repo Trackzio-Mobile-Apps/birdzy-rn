@@ -188,3 +188,17 @@ The current Birdzy flow uses configured feed/community content and API post imag
 ### Post-details comments — 20 November 2026
 
 Dark post details follows Figma 9406:7143 spacing and compact comment/send/action controls. Expanded dark replies use a header row and separate body at the existing inset. Comment/reply More opens the shared CommentActionSheet with Reply and Copy text; no deletion/report endpoint is introduced. Settings → Previews → Bottom sheets exposes post/comment action sheets with local callbacks. Live content, avatar images, likes, share and comment/reply submission remain dynamic. Device acceptance is recorded in the handover QA guide.
+
+
+## PRD app-side completion — 19 December 2026
+
+Feed share attaches up to two actual cached image files using pinned `react-native-share` 12.2.0. Title/description and configured platform store links remain text items. Text-only posts use React Native Share. Download/prepare failures show an error; cancellation is not an error. Cache files remain available to receiving apps and expire after 24 hours on a subsequent share. Native binaries need rebuilding for the dependency; builds were stopped on user instruction.
+
+Notifications group likes by post while retaining source IDs, unique actor count and all-member read state. Comments/follows stay separate. Owner comment/reply menus support edit/copy/delete; viewer menus support copy/report, with Reply retained. Edits prefill the form and retain drafts after error. Delete uses transactions, preserves other users' replies with a deleted-parent marker and clamps counters. Comment reports use the existing `reports` contract with target IDs and propagate write failure.
+
+Owner edit/delete still requires deployed backend/Firebase identity authorization; client code does not relax rules. See [backend handoff](../../../docs/prd-backend-handoff-2026-12-19.md) and [coverage](../../../docs/prd-coverage-2026-12-19.md) for actual checks and remaining external acceptance.
+
+
+## Firebase-owned comment writes — 19 December 2026
+
+This supersedes the earlier owner-auth blocker: all comment/reply create, desired-like, edit, delete and report writes go through the Firebase HTTPS function in this repository. It validates existing app sessions via existing `/auth/me`, checks stored ownership and writes with Admin transactions. No new Bird API endpoint is needed. New nested rules deny direct SDK writes while listeners retain their existing document paths. App forms keep retry behavior, likes use confirmed state and duplicate same-target presses are blocked. See [Firebase configuration/test/rollout](../../../functions/README.md); deployment and live acceptance remain pending.

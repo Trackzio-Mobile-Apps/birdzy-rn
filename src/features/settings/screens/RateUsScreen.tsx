@@ -11,6 +11,7 @@ import { useRateUsStore } from "../../rate-us/rate-us.store";
 import { sendRatingFeedback } from "../../../services/rating/ratingFeedback.service";
 import { useToast } from "../../../hooks";
 import { openAppStoreForRating } from "../../../utils/modalHelpers";
+import { markUserRated } from "../../../services/session/sessionModalOrchestrator.service";
 
 export const RateUsScreen: React.FC = () => {
   const theme = useTheme();
@@ -36,6 +37,7 @@ export const RateUsScreen: React.FC = () => {
   const handleHighRating = async (rating: number) => {
     setHasRated(true);
     setShowRateUsModal(false);
+    void markUserRated();
 
     void sendRatingFeedback({
       domain: "Birds",
@@ -72,6 +74,8 @@ export const RateUsScreen: React.FC = () => {
         source: "rate_us",
       });
       showToast("Thank you for your feedback!", "success");
+      setHasRated(true);
+      await markUserRated();
       setShowFeedbackModal(false);
       setLowRating(undefined);
       if (options?.skipNavigate !== true) {
